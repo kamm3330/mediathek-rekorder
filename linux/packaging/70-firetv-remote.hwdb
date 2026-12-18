@@ -1,0 +1,13 @@
+# Amazon Fire TV Fernbedienung (Bluetooth, "AR") – Tasten für X11/Mediathek Rekorder umlegen
+evdev:name:AR Keyboard:*
+ KEYBOARD_KEY_700f1=esc
+ KEYBOARD_KEY_c0223=f10
+ KEYBOARD_KEY_c0040=compose
+ KEYBOARD_KEY_c00b4=pageup
+ KEYBOARD_KEY_c00b3=pagedown
+ KEYBOARD_KEY_c00cd=f5
+ KEYBOARD_KEY_c0221=f3
+ KEYBOARD_KEY_c008d=f6
+ KEYBOARD_KEY_70058=enter
+# APPS-Taste (unten links): herstellereigener Bericht, liest das Apps-Menü selbst über /dev/hidraw
+

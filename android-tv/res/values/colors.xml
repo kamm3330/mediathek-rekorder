@@ -1,0 +1,9 @@
+<resources>
+    <color name="bg">#FF0E141B</color>
+    <color name="panel">#FF1B2530</color>
+    <color name="accent">#FFFFB300</color>
+    <color name="ic_bg">#FF12324A</color>
+    <color name="bg_kodi">#FF12283E</color>
+    <color name="panel_kodi">#FF1A3249</color>
+    <color name="accent_kodi">#FF12B2E7</color>
+</resources>

@@ -1,0 +1,5 @@
+#!/bin/sh
+# Startet den Mediathek Rekorder. Optionen: --fenster (statt Vollbild)
+JAR=/usr/share/mediathek-rekorder/mediathek-rekorder.jar
+exec java -Xmx384m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Dsun.java2d.xrender=true \
+    -Dawt.useSystemAAFontSettings=lcd -jar "$JAR" "$@"

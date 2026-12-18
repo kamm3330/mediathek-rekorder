@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Apps-Menü (Fernbedienung)
+Comment=Menü für die APPS-Taste: Programme starten, Neustart, Ausschalten
+Exec=mediathek-apps --hintergrund
+Icon=mediathek-rekorder
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

@@ -1,0 +1,27 @@
+#!/usr/bin/env python3
+"""Erzeugt die weißen Menü-Symbole (res/drawable-xhdpi/ic_*.png) aus FontAwesome 4 (Paket fonts-font-awesome)."""
+import os
+from PIL import Image, ImageDraw, ImageFont
+
+FONT = "/usr/share/fonts/truetype/font-awesome/fontawesome-webfont.ttf"
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "res", "drawable-xhdpi")
+ICONS = {
+    "tv": 0xf26c, "live": 0xf1eb, "mediathek": 0xf03d, "hbv": 0xf192, "epg": 0xf073, "history": 0xf1da,
+    "fav": 0xf005, "video1": 0xf008, "video2": 0xf0a0, "radio": 0xf001, "podcast": 0xf2ce, "rss": 0xf09e,
+    "settings": 0xf013, "search": 0xf002, "power": 0xf011, "timer": 0xf017, "rec": 0xf03d, "channels": 0xf00a,
+    "folder": 0xf07c, "play": 0xf04b, "pictures": 0xf03e, "offtimer": 0xf186, "help": 0xf059,
+}
+
+def main():
+    font = ImageFont.truetype(FONT, 88)
+    for name, cp in ICONS.items():
+        img = Image.new("RGBA", (112, 112), (0, 0, 0, 0))
+        d = ImageDraw.Draw(img)
+        ch = chr(cp)
+        l, t, r, b = d.textbbox((0, 0), ch, font=font)
+        d.text(((112 - (r - l)) / 2 - l, (112 - (b - t)) / 2 - t), ch, font=font, fill=(255, 255, 255, 255))
+        img.save(os.path.join(OUT, "ic_" + name + ".png"), optimize=True)
+    print(len(ICONS), "Symbole geschrieben")
+
+if __name__ == "__main__":
+    main()

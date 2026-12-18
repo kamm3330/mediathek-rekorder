@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Mediathek Rekorder
+GenericName=Mediathek-Rekorder
+Comment=Filme der Mediatheken suchen, aufs Netzlaufwerk aufnehmen und abspielen
+Exec=mediathek-rekorder
+Icon=mediathek-rekorder
+Terminal=false
+Categories=AudioVideo;Video;Player;TV;
+Keywords=Mediathek;ARD;ZDF;ARTE;Aufnahme;SFTP;

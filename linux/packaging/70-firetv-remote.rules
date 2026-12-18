@@ -1,0 +1,3 @@
+# Amazon Fire TV Fernbedienung (Bluetooth): Rohzugriff für den angemeldeten Benutzer,
+# damit das Apps-Menü die APPS-Taste lesen kann (die der Kernel als unbekannt verwirft).
+SUBSYSTEM=="hidraw", KERNELS=="0005:0171:0420.*", TAG+="uaccess"

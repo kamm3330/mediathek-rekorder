@@ -1,0 +1,12 @@
+[Unit]
+Description=Mediathek: Soft-Standby im Takt des Fernsehers (HDMI-CEC)
+After=display-manager.service bluetooth.service
+Wants=display-manager.service
+
+[Service]
+ExecStart=/usr/bin/mediathek-cec
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

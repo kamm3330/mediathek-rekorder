@@ -1,0 +1,234 @@
+#!/usr/bin/python3
+"""
+mediathek-cec – Soft-Standby der Box im Takt des Fernsehers (HDMI-CEC).
+
+  Fernseher aus  -> Box: Wiedergabe beenden, Bild aus, CPU sparsam (Aufnahmen laufen weiter)
+  Fernseher an   -> Box: Bild an, CPU normal, Rekorder nach vorn
+  Taste auf der Fernbedienung (Bluetooth/USB/CEC) im Standby -> Fernseher per CEC einschalten
+
+Läuft als root (systemd: mediathek-cec.service), braucht cec-ctl (v4l-utils).
+"""
+import os, re, select, signal, socket, struct, subprocess, sys, threading, time
+
+DEV = os.environ.get("CEC_DEV", "0")
+USER = os.environ.get("CEC_USER", "dater")
+POLL = 10            # Sekunden zwischen Abfragen des TV-Zustands
+CTL_PORT = 47822     # Steuerport des Rekorders
+
+lock = threading.Lock()
+standby = None       # None = unbekannt, True/False
+last_change = 0.0
+standby_since = 0.0
+
+
+def log(*a):
+    print(*a, flush=True)
+
+
+def cec(*args, timeout=8):
+    try:
+        return subprocess.run(["cec-ctl", "-d" + DEV] + list(args), capture_output=True,
+                              text=True, timeout=timeout).stdout
+    except Exception as e:
+        log("cec-ctl:", e)
+        return ""
+
+
+def phys_addr():
+    m = re.search(r"Physical Address\s*:\s*([0-9a-f.]+)", cec())
+    return m.group(1) if m else "1.0.0.0"
+
+
+def as_user(cmd):
+    env = dict(os.environ, DISPLAY=":0", XAUTHORITY="/home/%s/.Xauthority" % USER)
+    try:
+        subprocess.run(["runuser", "-u", USER, "--"] + cmd, env=env, timeout=10,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except Exception as e:
+        log("Befehl", cmd, e)
+
+
+def governor(g):
+    import glob
+    for p in glob.glob("/sys/devices/system/cpu/cpufreq/policy*/scaling_governor"):
+        try:
+            with open(p, "w") as f:
+                f.write(g)
+        except OSError:
+            pass
+
+
+def rekorder(cmd):
+    try:
+        with socket.create_connection(("127.0.0.1", CTL_PORT), timeout=2) as s:
+            s.sendall((cmd + "\n").encode())
+    except OSError:
+        pass
+
+
+def wake_notice(since, why):
+    """Nach dem Aufwachen einblenden, wie lange die Box im Standby war – erst wenn der TV ein Bild zeigt."""
+    for _ in range(12):
+        if tv_power() == "on":
+            break
+        time.sleep(2)
+    time.sleep(4)
+    dur = int(time.time() - since)
+    d = "%d min %d s" % (dur // 60, dur % 60) if dur >= 60 else "%d s" % dur
+    rekorder("toast Box war im Standby seit %s (%s) – aufgeweckt durch %s"
+             % (time.strftime("%H:%M", time.localtime(since)), d, why))
+
+
+def set_standby(on, why):
+    global standby, last_change, standby_since
+    with lock:
+        if standby == on:
+            return
+        was = standby
+        standby = on
+        last_change = time.time()
+        if on:
+            standby_since = last_change
+    log(("STANDBY" if on else "AUFWACHEN"), "-", why)
+    if on:
+        subprocess.run(["pkill", "-x", "mpv"])
+        subprocess.run(["pkill", "-x", "vlc"])
+        as_user(["xset", "dpms", "force", "off"])
+        governor("powersave")
+    else:
+        governor("ondemand")
+        as_user(["xset", "dpms", "force", "on"])
+        as_user(["xset", "s", "reset"])
+        rekorder("front")
+        if was:
+            src = "Fernbedienung" if why == "Taste" else "Fernseher"
+            threading.Thread(target=wake_notice, args=(standby_since, src), daemon=True).start()
+
+
+def tv_power():
+    """'on', 'standby' oder None (keine Antwort)."""
+    out = cec("--to", "0", "--give-device-power-status")
+    m = re.search(r"pwr-state:\s*([a-z-]+)", out)
+    if not m:
+        return None
+    s = m.group(1)
+    if s == "on" or s.startswith("to-on"):
+        return "on"
+    return "standby"
+
+
+def poll_loop():
+    while True:
+        p = tv_power()
+        if p == "on":
+            set_standby(False, "TV meldet an")
+        elif p == "standby":
+            # direkt nach Aufwecken per Taste hat der TV oft noch „standby“ -> Schonfrist
+            if standby or time.time() - last_change > 30:
+                set_standby(True, "TV meldet Standby")
+        time.sleep(POLL)
+
+
+def monitor_loop():
+    """CEC-Meldungen vom Fernseher mitlesen (schneller als die Abfrage)."""
+    while True:
+        try:
+            p = subprocess.Popen(["cec-ctl", "-d" + DEV, "--monitor"], stdout=subprocess.PIPE,
+                                 stderr=subprocess.DEVNULL, text=True)
+            block = ""
+            for line in p.stdout:
+                if line.startswith("Received from") or line.startswith("Transmitted by"):
+                    block = line
+                else:
+                    block += line
+                if "Received from TV" not in block:
+                    continue
+                if "STANDBY (0x36)" in line:
+                    set_standby(True, "CEC Standby vom TV")
+                elif re.search(r"pwr-state:\s*on", line):
+                    set_standby(False, "CEC TV an")
+                elif any(k in line for k in ("SET_STREAM_PATH", "ROUTING_CHANGE", "REQUEST_ACTIVE_SOURCE")):
+                    if standby:
+                        set_standby(False, "CEC TV aktiv")
+            p.wait()
+        except Exception as e:
+            log("Monitor:", e)
+        time.sleep(3)
+
+
+def key_devices():
+    """event-Geräte mit Tasten (Tastatur, Fernbedienungen, CEC), keine Mäuse."""
+    devs = []
+    try:
+        blocks = open("/proc/bus/input/devices").read().split("\n\n")
+    except OSError:
+        return devs
+    for b in blocks:
+        h = re.search(r"H: Handlers=(.*)", b)
+        if not h or "kbd" not in h.group(1) or "mouse" in h.group(1):
+            continue
+        e = re.search(r"\b(event\d+)\b", h.group(1))
+        if e:
+            devs.append("/dev/input/" + e.group(1))
+    return devs
+
+
+EV_FMT = "llHHi"
+EV_SIZE = struct.calcsize(EV_FMT)
+
+
+def wake_tv(why):
+    log("Taste im Standby (%s) -> Fernseher einschalten" % why)
+    cec("--to", "0", "--image-view-on")
+    cec("--to", "15", "--active-source", "phys-addr=" + phys_addr())
+    set_standby(False, "Taste")
+
+
+def key_loop():
+    fds = {}
+    known = set(key_devices())
+    while True:
+        cur = set(key_devices())
+        new = cur - known
+        known = cur
+        if standby and new:          # BT-Fernbedienung verbindet sich neu = Tastendruck
+            wake_tv("neues Gerät " + ",".join(sorted(new)))
+        for d in list(fds):
+            if d not in cur:
+                os.close(fds.pop(d))
+        for d in cur:
+            if d not in fds:
+                try:
+                    fds[d] = os.open(d, os.O_RDONLY | os.O_NONBLOCK)
+                except OSError:
+                    pass
+        r, _, _ = select.select(list(fds.values()), [], [], 3)
+        for fd in r:
+            name = next((k for k, v in fds.items() if v == fd), "?")
+            try:
+                data = os.read(fd, EV_SIZE * 64)
+            except OSError:
+                os.close(fds.pop(name, fd))
+                continue
+            for i in range(0, len(data) - EV_SIZE + 1, EV_SIZE):
+                _, _, typ, code, val = struct.unpack(EV_FMT, data[i:i + EV_SIZE])
+                if typ == 1 and val == 1 and standby:
+                    wake_tv(name)
+                    break
+
+
+def main():
+    signal.signal(signal.SIGTERM, lambda *a: sys.exit(0))
+    for _ in range(30):
+        if os.path.exists("/dev/cec" + DEV):
+            break
+        time.sleep(1)
+    cec("--playback", "--osd-name", "Mediathek")
+    log("CEC bereit, physische Adresse", phys_addr())
+    for f in (monitor_loop, key_loop):
+        threading.Thread(target=f, daemon=True).start()
+    poll_loop()
+
+
+if __name__ == "__main__":
+    main()

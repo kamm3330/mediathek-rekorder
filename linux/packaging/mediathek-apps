@@ -1,0 +1,11 @@
+#!/bin/bash
+# Apps-Menü (APPS-Taste der Fernbedienung). Ohne Option: Menü zeigen/schließen.
+#   --hintergrund  nur starten und unsichtbar warten (Autostart)
+# Läuft das Menü schon, wird nur „show“ an Port 47823 geschickt (sofort, ohne neue Java-VM).
+if [ "$1" != "--hintergrund" ] && exec 3<>/dev/tcp/127.0.0.1/47823 2>/dev/null; then
+    echo show >&3
+    exit 0
+fi
+JAR=/usr/share/mediathek-rekorder/mediathek-rekorder.jar
+exec java -Xmx48m -Xss512k -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -XX:CICompilerCount=1 \
+    -Dsun.java2d.xrender=true -Dawt.useSystemAAFontSettings=lcd -jar "$JAR" --apps "$@"

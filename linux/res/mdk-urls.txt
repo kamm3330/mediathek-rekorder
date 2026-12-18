@@ -1,0 +1,36 @@
+# Adressen für den Knopf „HBV“ (HbbTV der Sender) und „EPG“.
+# Nachgebildet nach dem Kodi-Addon ARDundZDF: https://github.com/rols1/Kodi-Addon-ARDundZDF
+#
+# Format: SCHLÜSSEL = Adresse    (Zeilen mit # sind Kommentare)
+# Einstellungen → „HBV: URLs prüfen“ vergleicht diese Werte mit dem aktuellen Quelltext des Addons
+# (ardundzdf.py und resources/lib/*.py) und übernimmt geänderte Werte in eine eigene Kopie auf dem Gerät.
+# Diese Datei im APK bleibt dabei unverändert (Vorgabe).
+
+# Woher die Prüfung den Addon-Quelltext lädt
+ADDON_RAW = https://raw.githubusercontent.com/rols1/Kodi-Addon-ARDundZDF/master/
+
+# ---------------------------------------------------------------- ARD-Mediathek (resources/lib/ARDnew.py)
+ARD_API = https://api.ardmediathek.de/page-gateway/
+
+# ---------------------------------------------------------------- ZDF (HbbTV, ardundzdf.py)
+ZDF_HBBTV = https://hbbtv.zdf.de/legacy-al/
+ZDF_START = 8c3f3656-ceff-48ed-a199-9e23c5a3d135
+ZDF_SPORT = 0a462235-9ded-4f27-81f1-5077ba671e11
+ZDF_BARRIEREARM = 4c78d2b1-e4aa-4258-929f-1f547e1b7e8e
+ZDF_NACHRICHTEN = 41db6a05-a183-4c32-b205-e8724858d176
+# ZDFtivi (resources/lib/childs.py)
+ZDF_TIVI = 06b4a744-3a6a-4a49-9eaf-4c6a4b59d0dc
+
+# ---------------------------------------------------------------- 3sat (HbbTV, resources/lib/my3Sat.py)
+SAT3_HBBTV = http://hbbtv.zdf.de/3satm/dyn/get.php?id=
+SAT3_START = 3sat-startseite-100
+SAT3_VERPASST = special:time
+SAT3_THEMEN = themen-100
+SAT3_RUBRIKEN = special:topic
+
+# ---------------------------------------------------------------- ARTE (HbbTV, resources/lib/arte.py)
+ARTE_HBBTV = https://arte.tv/hbbtv-mw
+ARTE_LANG = de
+
+# ---------------------------------------------------------------- EPG (tvtoday.de, wie resources/lib/EPG.py)
+EPG_API = https://www.tvtoday.de/api/

@@ -1,0 +1,8 @@
+#!/bin/sh
+# Mediathek Rekorder als AppImage (Java ist eingebaut; zum Abspielen wird mpv oder VLC des Systems verwendet)
+HERE="$(dirname "$(readlink -f "$0")")"
+if ! command -v mpv >/dev/null 2>&1 && ! command -v vlc >/dev/null 2>&1; then
+    echo "Hinweis: Zum Abspielen bitte mpv installieren (z. B. sudo apt install mpv)." >&2
+fi
+exec "$HERE/usr/jre/bin/java" -Xmx384m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Dsun.java2d.xrender=true \
+    -Dawt.useSystemAAFontSettings=lcd -jar "$HERE/usr/share/mediathek-rekorder/mediathek-rekorder.jar" "$@"

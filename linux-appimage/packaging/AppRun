@@ -1,0 +1,44 @@
+#!/bin/sh
+# Startet den Mediathek Rekorder (eigene Java-Laufzeit, eigenes mpv).
+D=${APPDIR:-$(dirname "$(readlink -f "$0")")}
+A=$D/usr/lib/rekorder
+M=$D/usr/lib/mpv
+[ -n "$DISPLAY" ] || { echo "Keine grafische Oberfläche gefunden (DISPLAY fehlt; unter Wayland wird XWayland gebraucht)." >&2; exit 1; }
+
+# Systembibliotheken nur ersetzen, wenn der Rechner sie nicht hat
+HAT=$( { /sbin/ldconfig -p || ldconfig -p; } 2>/dev/null )
+E=
+if [ -n "$HAT" ]; then
+    for i in "$M"/system/*; do
+        n=${i##*/}
+        case "$HAT" in *"	$n "*) ;; *) E=$E:$i ;; esac
+    done
+fi
+E=${E#:}
+LIBS=$M/lib${E:+:$E}
+
+# mpv: auf dem Raspberry Pi bevorzugt das des Systems (kann dort Hardware-Dekodierung), sonst das mitgelieferte.
+# Von Hand: MR_MPV=system oder MR_MPV=eigen
+EIGEN=$M/bin/mpv
+SYS=$(command -v mpv 2>/dev/null)
+geht() { LD_LIBRARY_PATH=$1 "$2" --no-config --version >/dev/null 2>&1; }
+W=${MR_MPV:-}
+if [ -z "$W" ] && [ "$(uname -m)" = aarch64 ] && [ -n "$SYS" ]; then W=system; fi
+if [ "$W" = system ] && [ -n "$SYS" ] && geht "" "$SYS"; then MPV=$SYS; LIBS=
+elif geht "$LIBS" "$EIGEN"; then MPV=$EIGEN
+elif [ -n "$SYS" ]; then MPV=$SYS; LIBS=
+else MPV=$EIGEN; echo "Warnung: Das mitgelieferte mpv startet nicht:" >&2; LD_LIBRARY_PATH=$LIBS "$EIGEN" --version 2>&1 | head -3 >&2; fi
+
+[ -n "$E" ] && export LD_LIBRARY_PATH="$E${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+# Rechner ganz ohne Schriften: eigene bekannt machen
+if [ ! -e /etc/fonts/fonts.conf ] || [ -z "$(find -L /usr/share/fonts -name '*.[to]tf' 2>/dev/null | head -n 1)" ]; then
+    C=${XDG_CACHE_HOME:-$HOME/.cache}/mediathek-rekorder-tv; mkdir -p "$C"
+    sed "s|@FONTS@|$A/fonts|" "$A/fonts/fonts.conf" > "$C/fonts.conf"; export FONTCONFIG_FILE="$C/fonts.conf"
+fi
+export _JAVA_AWT_WM_NONREPARENTING=${_JAVA_AWT_WM_NONREPARENTING:-0}
+[ "$_JAVA_AWT_WM_NONREPARENTING" = 0 ] && unset _JAVA_AWT_WM_NONREPARENTING
+exec "$D/usr/lib/java/bin/java" -XX:+UseSerialGC -XX:TieredStopAtLevel=4 -Xss1m -Dfile.encoding=UTF-8 \
+    -Dsun.java2d.uiScale=1 -Dsun.awt.noerasebackground=true -Dsun.java2d.opengl=false \
+    --add-exports java.desktop/sun.awt=ALL-UNNAMED --add-exports java.desktop/sun.awt.X11=ALL-UNNAMED --add-opens java.desktop/java.awt.event=ALL-UNNAMED \
+    -Dapp.dir="$D" -Dapp.version="$(cat "$A/version")" -Dapp.fonts="$A/fonts" -Dapp.mpv="$MPV" -Dapp.mpvlibs="$LIBS" \
+    -cp "$A/lib/*" linux.Main "$@"

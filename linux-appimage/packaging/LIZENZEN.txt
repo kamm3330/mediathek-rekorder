@@ -1,0 +1,10 @@
+Mediathek Rekorder: MIT-Lizenz, Quelltext https://github.com/kamm3330/mediathek-rekorder
+
+Mitgeliefert werden unveränderte Programme anderer Projekte unter ihren eigenen Lizenzen:
+
+- mpv, FFmpeg und weitere Bibliotheken (teils GPL/LGPL) sowie Schriften aus Ubuntu 22.04 (x86_64) bzw. Debian 12 (aarch64).
+  Lizenztexte: <Paket>/copyright in diesem Ordner. Pakete und Versionen: PAKETE.txt.
+  Quelltexte: https://launchpad.net/ubuntu bzw. https://snapshot.debian.org (Quellpaket und Version aus PAKETE.txt).
+- Java-Laufzeit Eclipse Temurin 17 (GPL-2.0 mit Classpath Exception): usr/lib/java/legal, Quelltext https://adoptium.net
+- Java-Bibliotheken: Apache PDFBox/FontBox, Commons Logging, android-json (Apache-2.0), TwelveMonkeys ImageIO (BSD-3),
+  JSVG (MIT), JSch (BSD), Jakarta Mail/Activation (EPL-2.0/GPL-2.0 mit CPE bzw. EDL-1.0)

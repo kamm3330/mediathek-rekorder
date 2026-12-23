@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Mediathek Rekorder
+GenericName=Mediathek, Live-TV und Aufnahme
+Comment=Mediatheken, Live-TV, Radio und mehr – mit Fernbedienung oder Pfeiltasten
+Exec=AppRun
+Icon=mediathek-rekorder
+Categories=AudioVideo;Video;TV;Player;
+Keywords=Mediathek;Fernsehen;TV;Radio;Rekorder;
+StartupWMClass=linux-Main
+Terminal=false

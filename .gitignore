@@ -6,3 +6,5 @@ dist/
 *.jks
 *.AppImage
 __pycache__/
+linux-appimage/cache/
+linux-appimage/libs/

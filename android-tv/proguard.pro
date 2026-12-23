@@ -20,3 +20,13 @@
 -keep class androidx.media3.decoder.ffmpeg.** { *; }
 -dontwarn kotlin.**
 -dontwarn com.google.errorprone.annotations.**
+# JavaMail (E-Mail): lädt Anbieter und Inhaltstypen per Reflexion
+-keep class com.sun.mail.imap.** { *; }
+-keep class com.sun.mail.handlers.** { *; }
+-keep class javax.mail.** { *; }
+-keep class com.sun.activation.** { *; }
+-dontwarn javax.mail.**
+-dontwarn com.sun.mail.**
+-dontwarn java.awt.**
+-dontwarn javax.security.sasl.**
+-dontwarn javax.security.auth.callback.**

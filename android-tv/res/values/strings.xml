@@ -1,1 +1,3 @@
-<resources><string name="app_name">Mediathek Rekorder</string></resources>
+<resources><string name="app_name">Mediathek Rekorder</string>    <string name="screen_off_desc">Nur für den Off-Timer: schaltet den Bildschirm aus, wenn die Zeit abgelaufen ist. Liest keine Bildschirminhalte.</string>
+    <string name="screen_off_label">Mediathek Off-Timer</string>
+</resources>

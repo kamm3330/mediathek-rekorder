@@ -233,6 +233,10 @@ public final class Sftp implements Closeable {
         return r;
     }
 
+    boolean isDirSafe(String path) {
+        try { return isDir(path); } catch (SftpException e) { return false; }
+    }
+
     private boolean safeIsDir(String path, String n) {
         try { return isDir(path.endsWith("/") ? path + n : path + "/" + n); } catch (SftpException e) { return false; }
     }
@@ -242,7 +246,10 @@ public final class Sftp implements Closeable {
     public interface Log { void line(boolean ok, String text); }
 
     /** Test ohne Schreiben (Netzlaufwerk 2): Erreichbarkeit, Anmeldung, Ordner, Inhalt. Gibt den Fingerabdruck zurück. */
-    public static String testRead(SftpConfig cfg, Log log) throws Exception {
+    public static String testRead(SftpConfig cfg, Log log) throws Exception { return testRead(cfg, false, log); }
+
+    /** lists: statt der Filme die Playlisten zählen. */
+    public static String testRead(SftpConfig cfg, boolean lists, Log log) throws Exception {
         long t0 = System.nanoTime();
         try (Socket s = new Socket()) {
             s.connect(new InetSocketAddress(cfg.host, cfg.port), 8000);
@@ -253,10 +260,16 @@ public final class Sftp implements Closeable {
             log.line(true, "Server-Schlüssel " + f.fingerprint.substring(0, Math.min(23, f.fingerprint.length())) + "…");
             String dir = cfg.cleanDir();
             if (!f.isDir(dir)) throw new FatalException("Ordner gibt es nicht: " + dir);
-            List<Video> all = f.media(dir);
-            int d = 0;
-            for (Video v : all) if (v.dir) d++;
-            log.line(true, "Ordner lesbar: " + (all.size() - d) + " Filme, " + d + " Unterordner");
+            if (lists) {
+                Playlist.Listing l = Playlist.list(f, dir);
+                log.line(true, "Ordner lesbar: " + l.lists.size() + " Playlisten, " + l.media.size() + " Musik-/Videodateien, "
+                        + l.dirs.size() + " Unterordner");
+            } else {
+                List<Video> all = f.media(dir);
+                int d = 0;
+                for (Video v : all) if (v.dir) d++;
+                log.line(true, "Ordner lesbar: " + (all.size() - d) + " Filme, " + d + " Unterordner");
+            }
             long free = f.free(dir);
             if (free >= 0) log.line(true, "Freier Speicher: " + Fmt.bytes(free));
             return f.fingerprint;

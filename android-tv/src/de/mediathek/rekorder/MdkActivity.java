@@ -211,8 +211,8 @@ public class MdkActivity extends BaseActivity {
         String kind;
         switch (n.kind) {
             case VIDEO: kind = "Video · OK: Abspielen / Speichern"; break;
-            case AUDIO: kind = "Audio · OK: Abhören / Speichern"; break;
-            case RADIO: kind = "Radio live · OK: Abhören"; break;
+            case AUDIO: kind = "Audio · OK: Anhören / Speichern"; break;
+            case RADIO: kind = "Radio live · OK: Anhören"; break;
             case LIVE: kind = "Live · OK: ansehen"; break;
             case FOLDER: kind = "Ordner · OK: öffnen"; break;
             default: kind = "";
@@ -279,7 +279,7 @@ public class MdkActivity extends BaseActivity {
 
     private void choose(Node n, Film f) {
         boolean audio = n.kind == Node.Kind.AUDIO;
-        String[] opts = {audio ? "Abhören" : "Abspielen", "Speichern … (Qualität wählen)", "Abbrechen"};
+        String[] opts = {audio ? "Anhören" : "Abspielen", "Speichern … (Qualität wählen)", "Abbrechen"};
         Ui.menu(this, f.title, opts, i -> {
             if (i == 0) Player.play(this, f);
             else if (i == 1) startActivity(new Intent(this, DetailActivity.class).putExtra("film", f.toJson()));

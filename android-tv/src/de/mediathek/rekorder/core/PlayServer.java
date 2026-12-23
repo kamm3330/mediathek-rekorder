@@ -84,6 +84,15 @@ public class PlayServer {
         if (l.endsWith(".wmv")) return "video/x-ms-wmv";
         if (l.endsWith(".flv")) return "video/x-flv";
         if (l.endsWith(".3gp")) return "video/3gpp";
+        if (l.endsWith(".mp3") || l.endsWith(".mp2")) return "audio/mpeg";
+        if (l.endsWith(".m4a") || l.endsWith(".m4b")) return "audio/mp4";
+        if (l.endsWith(".aac")) return "audio/aac";
+        if (l.endsWith(".flac")) return "audio/flac";
+        if (l.endsWith(".ogg") || l.endsWith(".oga") || l.endsWith(".opus")) return "audio/ogg";
+        if (l.endsWith(".wav")) return "audio/wav";
+        if (l.endsWith(".ac3")) return "audio/ac3";
+        if (l.endsWith(".amr")) return "audio/amr";
+        if (l.endsWith(".mka")) return "audio/x-matroska";
         return "video/mp4";
     }
 

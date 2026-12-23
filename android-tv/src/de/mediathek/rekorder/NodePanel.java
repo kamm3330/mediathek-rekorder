@@ -20,6 +20,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import de.mediathek.rekorder.core.Film;
+import de.mediathek.rekorder.core.Fmt;
 import de.mediathek.rekorder.core.Sftp;
 import de.mediathek.rekorder.mdk.Node;
 
@@ -45,8 +46,24 @@ class NodePanel extends Panel {
     java.util.function.Consumer<Node> onLive;
     /** Info rechts breiter (Liste 1/3, Info 2/3) – Podcast und RSS. */
     boolean wideInfo;
+    /** Lesemodus trotzdem mit Vorschaubildern in der Liste (DLF). */
+    boolean listImages;
+    /** Radio-Livestreams im Hintergrund statt im Player (DLF). */
+    boolean radioInBackground;
     /** Auswahlknopf oben links (RSS: Feed wählen). */
     Runnable picker;
+    /** HBV: beim Anwählen eines Videos die ausführlichen Sendungsdaten nachladen. */
+    boolean details;
+    /** Breite der Liste im Verhältnis zur Info (0 = Vorgabe je nach Art). */
+    float listWeight;
+    /** Videos im rechten Bereich abspielen (Tagesschau, YouTube): OK startet dort, noch einmal OK = Vollbild. */
+    boolean inline;
+    private android.widget.FrameLayout stage;
+    /** Eintrag, dessen Video nach dem Laden der Details starten soll. */
+    private Node playWhenLoaded;
+    private android.app.Dialog fullDialog;
+    private final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
+    private Runnable pendingMore;
     private Button pickBtn;
     private LinearLayout infoBox;
 
@@ -57,6 +74,8 @@ class NodePanel extends Panel {
     private TextView crumb, iTitle, iText;
     private ImageView iImage;
     private ScrollView sv;
+    private ImageView full;
+    private Node infoNode;
     private int generation;
     private boolean busy, started;
 
@@ -96,6 +115,8 @@ class NodePanel extends Panel {
                 top.addView(b, Ui.lp(c, 52, -2, 0, 6, 0, 0, 0));
             }
         }
+        full = FullText.button(a, this::fullscreen);
+        top.addView(full, Ui.lp(c, 52, 34, 0, 6, 0, 0, 0));
         p.addView(top, Ui.lp(c, -1, -2, 0, 0, 0, 0, 6));
 
         LinearLayout body = Ui.row(c);
@@ -108,16 +129,23 @@ class NodePanel extends Panel {
         list.setDividerHeight(Ui.dp(c, 2));
         list.setVerticalFadingEdgeEnabled(true);
         list.setOnItemClickListener((l, v, i, id) -> open(i));
+        list.setOnItemLongClickListener((l, v, i, id) -> i >= 0 && i < items.size()
+                && (inline ? mediaMenu(items.get(i)) : favorite(items.get(i))));
         list.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override public void onItemSelected(AdapterView<?> l, View v, int i, long id) { info(i); }
             @Override public void onNothingSelected(AdapterView<?> l) { }
         });
-        body.addView(list, Ui.lp(c, 0, -1, wideInfo ? 1f : reader ? 1.1f : 1.6f, 0, 0, 14, 0));
+        body.addView(list, Ui.lp(c, 0, -1, listWeight > 0 ? listWeight : wideInfo ? 1f : reader ? 1.1f : 1.6f, 0, 0, 14, 0));
 
         LinearLayout d = Ui.col(c);
         infoBox = d;
         d.setBackground(Ui.shape(c, Ui.PANEL, 0));
+        d.setClipChildren(true); // gescrollten Text nicht über Bild und Titel zeichnen
         d.setPadding(Ui.dp(c, 14), Ui.dp(c, 12), Ui.dp(c, 14), Ui.dp(c, 12));
+        stage = new android.widget.FrameLayout(c);
+        stage.setBackgroundColor(0xFF000000);
+        stage.setVisibility(View.GONE);
+        d.addView(stage, Ui.lp(c, -1, 100, 0, 0, 0, 0, 8));
         iImage = new ImageView(c);
         iImage.setScaleType(ImageView.ScaleType.FIT_CENTER);
         iImage.setAdjustViewBounds(true);
@@ -136,8 +164,10 @@ class NodePanel extends Panel {
         sv = new ScrollView(c);
         sv.setId(View.generateViewId());
         sv.addView(iText);
-        if (reader) { // ► aus der Liste: Text scrollen mit ▲▼, ◄ zurück
+        { // ► aus der Liste: Text scrollen mit ▲▼, ◄ zurück, OK: Vollbild
             sv.setFocusable(true);
+            sv.setOnClickListener(v -> fullscreen());
+            full.setNextFocusDownId(sv.getId());
             // Kein Rahmen (der würde beim Scrollen mitwandern); im Text wird nur der Hintergrund etwas heller
             sv.setDefaultFocusHighlightEnabled(false);
             sv.setOnFocusChangeListener((v, f) -> d.setBackground(Ui.shape(c, f ? 0x26FFFFFF : Ui.PANEL, 0)));
@@ -147,21 +177,32 @@ class NodePanel extends Panel {
             sv.setOnKeyListener((v, k, e) -> {
                 if (e.getAction() != KeyEvent.ACTION_DOWN) return false;
                 int h = sv.getHeight() * 4 / 5;
+                if (k == KeyEvent.KEYCODE_DPAD_UP && sv.getScrollY() == 0 && e.getRepeatCount() == 0) { full.requestFocus(); return true; }
                 if (k == KeyEvent.KEYCODE_DPAD_DOWN) { sv.smoothScrollBy(0, Ui.dp(c, 60)); return true; }
                 if (k == KeyEvent.KEYCODE_DPAD_UP) { sv.smoothScrollBy(0, -Ui.dp(c, 60)); return true; }
                 if (k == KeyEvent.KEYCODE_CHANNEL_DOWN || k == KeyEvent.KEYCODE_PAGE_DOWN) { sv.smoothScrollBy(0, h); return true; }
                 if (k == KeyEvent.KEYCODE_CHANNEL_UP || k == KeyEvent.KEYCODE_PAGE_UP) { sv.smoothScrollBy(0, -h); return true; }
                 return false;
             });
-        } else {
-            sv.setFocusable(false);
-            list.setNextFocusRightId(list.getId());
         }
         d.addView(sv, Ui.lp(c, -1, 0, 1, 0, 0, 0, 0));
         body.addView(d, Ui.lp(c, 0, -1, wideInfo ? 2f : 1f, 0, 0, 0, 0));
         p.addView(body, Ui.lp(c, -1, 0, 1, 0, 0, 0, 0));
-        p.addView(Ui.text(c, hint, 12, Ui.MUTED, false), Ui.lp(c, -1, -2, 0, 0, 5, 0, 0));
+        p.addView(Ui.text(c, hint + "      ► dann OK: Vollbild", 12, Ui.MUTED, false), Ui.lp(c, -1, -2, 0, 0, 5, 0, 0));
         return p;
+    }
+
+    /** Text (und Bild) des gewählten Eintrags im Vollbild. */
+    private void fullscreen() {
+        Node n = infoNode;
+        if (n == null) return;
+        String img = n.moreImage != null ? n.moreImage : showImages() ? n.image : null;
+        stopInline();
+        fullDialog = FullText.show(a, n.title, iText.getText().toString(), img);
+        fullDialog.setOnDismissListener(d -> {
+            fullDialog = null;
+            if (reader) iText.setTextSize(TypedValue.COMPLEX_UNIT_SP, Prefs.rssFont(a)); // dort evtl. geändert
+        });
     }
 
     private void rssFont(int delta) {
@@ -179,6 +220,121 @@ class NodePanel extends Panel {
             info(list.getSelectedItemPosition());
             status(items.size() + (items.size() == 1 ? " Eintrag" : " Einträge"));
         }
+    }
+
+    /** Unterordner öffnen, der nicht in der Liste steht (z. B. neue Suche); die Liste darunter wird danach neu aufgebaut. */
+    void go(Node n) {
+        if (!path.isEmpty()) path.get(path.size() - 1).children = null;
+        enter(n);
+    }
+
+    /** Wird nicht mehr gezeigt: laufendes Laden verwerfen. */
+    void close() {
+        generation++;
+        hidden();
+        if (fullDialog != null) fullDialog.dismiss();
+    }
+
+    @Override void hidden() {
+        playWhenLoaded = null;
+        stopInline();
+    }
+
+    @Override void pause() { hidden(); }
+
+    // ------------------------------------------------------------------ Wiedergabe im rechten Bereich
+
+    private void stopInline() { if (inline) a.inline().stop(); }
+
+    /** Erstes Video des Eintrags rechts abspielen; läuft es schon: Vollbild. */
+    private void playInline(Node n, Node.Media m) {
+        InlinePlayer p = a.inline();
+        if (p.active() && p.media() == m) { p.setFull(true); return; }
+        p.stop();
+        // Größe wie 16:9, aber höchstens 60 % der Höhe, damit der Text darunter lesbar bleibt
+        int w = infoBox.getWidth() - infoBox.getPaddingLeft() - infoBox.getPaddingRight();
+        LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) stage.getLayoutParams();
+        lp.height = Math.min(w * 9 / 16, infoBox.getHeight() * 6 / 10);
+        stage.setLayoutParams(lp);
+        stage.setVisibility(View.VISIBLE);
+        iImage.setVisibility(View.GONE);
+        status("▶ " + m.title + "   ·   OK: Vollbild   Zurück: Ende");
+        p.start(stage, m, () -> {
+            stage.setVisibility(View.GONE);
+            if (infoNode != null && visible()) {
+                iImage.setVisibility(infoNode.image != null || infoNode.moreImage != null ? View.VISIBLE : View.GONE);
+                status(items.size() + (items.size() == 1 ? " Eintrag" : " Einträge"));
+            }
+        });
+    }
+
+    private static Node.Media firstVideo(Node n) {
+        for (Node.Media m : n.media) if (!m.audio) return m;
+        return null;
+    }
+
+    /** OK auf einen Eintrag mit eingebetteter Wiedergabe; false = nichts abzuspielen. */
+    private boolean openInline(Node n) {
+        if (n.more != null && n.moreText == null) { // Videos stehen erst in den Details
+            playWhenLoaded = n;
+            status("Lädt …");
+            return true;
+        }
+        Node.Media v = firstVideo(n);
+        if (v != null) { playInline(n, v); return true; }
+        if (!n.media.isEmpty()) return mediaMenu(n);
+        return false;
+    }
+
+    /** OK lang: alle Videos/Audios des Eintrags, Speichern, Merken, Text im Vollbild. */
+    private boolean mediaMenu(Node n) {
+        if (n.media.isEmpty() && (n.options == null || n.kind == Node.Kind.CHOICE)) return favorite(n);
+        List<String> names = new ArrayList<>();
+        List<Runnable> acts = new ArrayList<>();
+        for (Node.Media m : n.media) {
+            if (m.audio) {
+                names.add("♪ Anhören: " + m.title);
+                acts.add(() -> { stopInline(); Player.listen(a, m.film); });
+            } else {
+                names.add("▶ " + (n.media.size() > 1 ? m.title : "Abspielen"));
+                acts.add(() -> playInline(n, m));
+            }
+        }
+        for (Node.Media m : n.media) {
+            if (m.film == null) continue;
+            String which = n.media.size() > 1 ? (m.audio ? " (Audio): " : ": ") + m.title : "";
+            names.add("Speichern …" + which);
+            acts.add(() -> a.startActivity(new Intent(a, DetailActivity.class).putExtra("film", m.film.toJson())));
+            names.add((Merkliste.contains(a, m.film) ? "★ Aus Favoriten entfernen" : "☆ In Favoriten speichern") + which);
+            acts.add(() -> Toast.makeText(a, Merkliste.toggle(a, m.film) ? "In Favoriten gespeichert" : "Aus Favoriten entfernt", Toast.LENGTH_SHORT).show());
+        }
+        if (n.options != null) for (Node o : n.options) {
+            names.add(o.title);
+            acts.add(() -> run(o));
+        }
+        names.add("Text im Vollbild");
+        acts.add(this::fullscreen);
+        names.add("Abbrechen");
+        acts.add(() -> { });
+        Ui.menu(a, n.title, names.toArray(new String[0]), i -> acts.get(i).run());
+        return true;
+    }
+
+    /** Audio (OK lang): in die Favoriten bzw. heraus. */
+    private boolean favorite(Node n) {
+        if (n.kind != Node.Kind.AUDIO) return false;
+        try {
+            boolean on = Merkliste.toggle(a, n.resolver.resolve()); // Audio: Adresse ist schon bekannt, kein Netzzugriff
+            Toast.makeText(a, on ? "★ In Favoriten gespeichert" : "Aus Favoriten entfernt", Toast.LENGTH_SHORT).show();
+            adapter.notifyDataSetChanged();
+        } catch (Exception e) {
+            Ui.message(a, "Nicht möglich", Sftp.explain(e));
+        }
+        return true;
+    }
+
+    private boolean isFavorite(Node n) {
+        try { return Merkliste.contains(a, n.resolver.resolve()); } catch (Exception e) { return false; }
     }
 
     /** Von vorn beginnen (z. B. nach geänderter Datei oder Einstellung). */
@@ -274,7 +430,8 @@ class NodePanel extends Panel {
             for (int i = 0; i < items.size(); i++) if (items.get(i).current) { sel = i; break; }
         }
         int s = Math.max(0, Math.min(sel, items.size() - 1));
-        list.setSelection(s);
+        if (listImages && s > 0) list.setSelectionFromTop(s, Ui.dp(a, 56)); // Zeile darüber bleibt sichtbar
+        else list.setSelection(s);
         if (grabFocus || a.inContent()) list.requestFocus();
         info(items.isEmpty() ? -1 : s);
         status(items.size() + (items.size() == 1 ? " Eintrag" : " Einträge"));
@@ -291,6 +448,12 @@ class NodePanel extends Panel {
     }
 
     private void info(int i) {
+        Node was = infoNode;
+        if (inline && was != (i < 0 || i >= items.size() ? null : items.get(i))) {
+            playWhenLoaded = null;
+            stopInline();
+        }
+        infoNode = i < 0 || i >= items.size() ? null : items.get(i);
         if (i < 0 || i >= items.size()) {
             iTitle.setText("");
             iText.setText("");
@@ -302,21 +465,107 @@ class NodePanel extends Panel {
         String kind;
         switch (n.kind) {
             case VIDEO: kind = "Video · OK: Abspielen / Speichern"; break;
-            case AUDIO: kind = "Audio · OK: Abhören / Speichern / Favoriten"; break;
-            case RADIO: kind = "Radio live · OK: Abhören"; break;
+            case AUDIO: kind = "Audio · OK: Anhören / Speichern / Favoriten"; break;
+            case RADIO: kind = "Radio live · OK: Anhören"; break;
             case LIVE: kind = "Live · OK: ansehen"; break;
             case FILE: kind = ""; break;
-            case FOLDER: kind = reader ? "" : "Ordner · OK: öffnen"; break;
-            default: kind = "";
+            case FOLDER: kind = reader && !listImages ? "" : "Ordner · OK: öffnen"; break;
+            default: kind = !inline || n.media.isEmpty() ? "" : firstVideo(n) != null ? "▶ OK: Video abspielen · OK lang: mehr"
+                    : "♪ OK: Audio anhören · OK lang: mehr";
         }
-        iText.setText(n.info.isEmpty() ? kind : n.info + (kind.isEmpty() ? "" : "\n\n" + kind));
+        if (pendingMore != null) h.removeCallbacks(pendingMore);
+        if (details && n.kind == Node.Kind.VIDEO && n.more == null && n.resolver != null) n.more = () -> hbvDetails(n);
+        if (n.moreText != null) {
+            iText.setText(n.moreText + (kind.isEmpty() ? "" : "\n\n" + kind));
+        } else {
+            String base = n.info.isEmpty() ? kind : n.info + (kind.isEmpty() ? "" : "\n\n" + kind);
+            iText.setText(n.more == null ? base : inline && !base.isEmpty() ? base : base + (base.isEmpty() ? "" : "\n\n") + "Weitere Infos werden geladen …");
+            if (n.more != null) loadMore(n);
+        }
         sv.scrollTo(0, 0);
-        if (showImages() && n.image != null) {
+        String image = bigImage(n);
+        if (stage.getVisibility() == View.VISIBLE) {
+            iImage.setVisibility(View.GONE); // hier läuft gerade ein Video
+        } else if (image != null) {
             iImage.setVisibility(View.VISIBLE);
-            Img.load(iImage, n.image, 0, 640, ok -> { if (!ok) iImage.setVisibility(View.GONE); });
+            if (inline) { // Platz schon freihalten, sonst springt der Text, sobald das Bild da ist
+                iImage.setMinimumHeight(iImage.getMaxHeight());
+                for (int k = i - 1; k <= i + 2; k++) if (k >= 0 && k != i && k < items.size()) Img.preload(bigImage(items.get(k)), 640);
+            }
+            Img.load(iImage, image, 0, 640, ok -> { if (!ok) iImage.setVisibility(View.GONE); });
         } else {
             iImage.setVisibility(View.GONE);
         }
+    }
+
+    private String bigImage(Node n) { return n.moreImage != null ? n.moreImage : showImages() ? n.image : null; }
+
+    /** Details des angewählten Eintrags kurz verzögert laden (beim schnellen Blättern nicht jeden). */
+    private void loadMore(Node n) {
+        final int gen = generation;
+        pendingMore = () -> new Thread(() -> {
+            String[] r;
+            try {
+                r = n.more.load();
+            } catch (Exception e) {
+                r = new String[]{(n.info.isEmpty() ? "" : n.info + "\n\n") + "(Weitere Infos nicht abrufbar: " + Sftp.explain(e) + ")", null};
+            }
+            final String[] res = r;
+            a.runOnUiThread(() -> {
+                if (!Ui.alive(a)) return;
+                n.moreText = res[0] == null ? "" : res[0];
+                if (res.length > 1 && res[1] != null && !res[1].isEmpty()) n.moreImage = res[1];
+                if (gen == generation && infoNode == n) {
+                    info(items.indexOf(n));
+                    showIcon(n); // ▶ in der Liste, ohne sie neu aufzubauen (sonst flackert die Anzeige)
+                    if (playWhenLoaded == n) {
+                        playWhenLoaded = null;
+                        if (visible() && a.inContent()) run(n);
+                    }
+                }
+            });
+        }, "details").start();
+        h.postDelayed(pendingMore, inline ? 250 : 450);
+    }
+
+    private void showIcon(Node n) {
+        int i = items.indexOf(n) - list.getFirstVisiblePosition();
+        View row = !inline || i < 0 ? null : list.getChildAt(i);
+        if (row instanceof LinearLayout) ((TextView) ((LinearLayout) row).getChildAt(1)).setText(icon(n));
+    }
+
+    private String icon(Node n) {
+        switch (n.kind) {
+            case FOLDER: return "▸";
+            case VIDEO: case LIVE: case FILE: return "▶";
+            case AUDIO: return isFavorite(n) ? "★" : "♪";
+            case RADIO: return "◉";
+            case ACTION: case TASK: return "•";
+            case CHOICE: return "…";
+            default: return !inline || n.media.isEmpty() ? "" : firstVideo(n) != null ? "▶" : "♪";
+        }
+    }
+
+    /** HBV: ausführliche Angaben aus den Stream-Daten der Sendung (dieselbe Abfrage wie beim Abspielen). */
+    private static String[] hbvDetails(Node n) throws Exception {
+        Film f = n.resolver.resolve();
+        n.film = f;
+        StringBuilder b = new StringBuilder();
+        if (!n.info.isEmpty()) b.append(n.info).append("\n");
+        b.append("\n──────────────\n");
+        if (f.topic != null && !f.topic.isEmpty() && !f.topic.equals(n.title)) b.append("Sendung:  ").append(f.topic).append('\n');
+        if (f.title != null && !f.title.isEmpty() && !f.title.equals(n.title)) b.append("Titel:  ").append(f.title).append('\n');
+        if (f.channel != null && !f.channel.isEmpty()) b.append("Sender:  ").append(f.channel).append('\n');
+        if (f.timestamp > 0) b.append("Sendezeit:  ").append(weekday(f.timestamp)).append(Fmt.date(f.timestamp)).append(" Uhr\n");
+        if (f.duration > 0) b.append("Dauer:  ").append(Fmt.duration(f.duration)).append('\n');
+        b.append("Qualität:  ").append(!f.urlHd.isEmpty() ? "HD" : "SD").append(f.urlStd.contains(".m3u8") ? " (HLS)" : "").append('\n');
+        String d = f.description == null ? "" : f.description.trim();
+        if (!d.isEmpty() && !n.info.contains(d)) b.append("\n").append(d);
+        return new String[]{b.toString().trim(), null};
+    }
+
+    private static String weekday(long sec) {
+        return new java.text.SimpleDateFormat("EEEE, ", java.util.Locale.GERMAN).format(new java.util.Date(sec * 1000));
     }
 
     private void open(int i) {
@@ -334,7 +583,8 @@ class NodePanel extends Panel {
                 resolve(n);
                 break;
             case RADIO:
-                Player.live(a, n.title, n.url);
+                if (radioInBackground) Player.listenLive(a, n.label != null ? n.label : n.title, n.url);
+                else Player.radio(a, n.label != null ? n.label : n.title, n.url, "");
                 break;
             case LIVE:
                 Player.live(a, n.label != null ? n.label : n.title, n.url);
@@ -366,6 +616,8 @@ class NodePanel extends Panel {
                 }
                 break;
             default:
+                if (inline && openInline(n)) break;
+                if (n.more != null || inline && !n.info.isEmpty()) fullscreen(); // z. B. Wiki-Artikel
                 break;
         }
     }
@@ -401,6 +653,7 @@ class NodePanel extends Panel {
     }
 
     private void resolve(Node n) {
+        if (n.film != null) { menuFor(n, n.film); return; }
         busy = true;
         status("Streams werden ermittelt …");
         new Thread(() -> {
@@ -421,37 +674,72 @@ class NodePanel extends Panel {
                     Ui.message(a, "Nicht verfügbar", error);
                     return;
                 }
-                boolean audio = n.kind == Node.Kind.AUDIO;
-                boolean fav = Merkliste.contains(a, film);
-                String[] opts = {audio ? "Abhören" : "Abspielen", "Speichern … (Qualität wählen)",
-                        fav ? "★ Aus Favoriten entfernen" : "☆ In Favoriten speichern", "Abbrechen"};
-                Ui.menu(a, film.title, opts, i -> {
-                    if (i == 0) Player.play(a, film);
-                    else if (i == 1) a.startActivity(new Intent(a, DetailActivity.class).putExtra("film", film.toJson()));
-                    else if (i == 2) {
-                        boolean on = Merkliste.toggle(a, film);
-                        Toast.makeText(a, on ? "In Favoriten gespeichert" : "Aus Favoriten entfernt", Toast.LENGTH_SHORT).show();
-                    }
-                });
+                if (details) n.film = film;
+                menuFor(n, film);
             });
         }).start();
     }
 
+    private void menuFor(Node n, Film film) {
+        {
+            {
+                boolean audio = n.kind == Node.Kind.AUDIO;
+                boolean fav = Merkliste.contains(a, film);
+                List<String> names = new ArrayList<>();
+                List<Runnable> acts = new ArrayList<>();
+                if (audio) {
+                    names.add("Anhören (im Hintergrund)");
+                    acts.add(() -> Player.listen(a, film));
+                    if (Prefs.resume(a, film.title) > 0) {
+                        names.add("Von vorn anhören");
+                        acts.add(() -> {
+                            if (AudioService.active()) AudioService.stop(); // merkt evtl. noch die Stelle dieser Folge
+                            Prefs.setResume(a, film.title, 0);
+                            Player.listen(a, film);
+                        });
+                    }
+                    names.add("Im Player öffnen (spulen, Diashow)");
+                    acts.add(() -> Player.playFull(a, film));
+                } else {
+                    names.add("Abspielen");
+                    acts.add(() -> Player.play(a, film));
+                }
+                names.add("Speichern … (Qualität wählen)");
+                acts.add(() -> a.startActivity(new Intent(a, DetailActivity.class).putExtra("film", film.toJson())));
+                names.add(fav ? "★ Aus Favoriten entfernen" : "☆ In Favoriten speichern");
+                acts.add(() -> {
+                    boolean on = Merkliste.toggle(a, film);
+                    Toast.makeText(a, on ? "In Favoriten gespeichert" : "Aus Favoriten entfernt", Toast.LENGTH_SHORT).show();
+                    adapter.notifyDataSetChanged();
+                });
+                names.add("Abbrechen");
+                acts.add(() -> { });
+                Ui.menu(a, film.title, names.toArray(new String[0]), i -> acts.get(i).run());
+            }
+        }
+    }
+
     @Override boolean back() {
-        if (reader && sv.hasFocus()) {
+        if (inline && a.inline().active()) {
+            a.inline().stop();
+            return true;
+        }
+        if (sv.hasFocus() || full.hasFocus()) {
             list.requestFocus();
             return true;
         }
         if (path.size() > 1) {
             generation++;
             path.remove(path.size() - 1);
-            load(path.get(path.size() - 1), false, true);
+            Node n = path.get(path.size() - 1);
+            load(n, n.fresh, true);
             return true;
         }
         return false;
     }
 
     @Override boolean key(int k, KeyEvent e) {
+        if (inline && a.inline().active() && a.inline().mediaKey(k)) return true;
         if (!items.isEmpty() && list.hasFocus()) {
             int s = list.getSelectedItemPosition();
             if (k == KeyEvent.KEYCODE_CHANNEL_DOWN || k == KeyEvent.KEYCODE_PAGE_DOWN) {
@@ -469,7 +757,7 @@ class NodePanel extends Panel {
     // ------------------------------------------------------------------ Liste
 
     private boolean anyImage() {
-        if (reader || !showImages()) return false;
+        if (reader && !listImages || !showImages()) return false;
         for (Node n : items) if (n.image != null) return true;
         return false;
     }
@@ -492,7 +780,7 @@ class NodePanel extends Panel {
                 icon.setGravity(Gravity.CENTER);
                 r.addView(icon, Ui.lp(c, 24, -2, 0, 0, 0, 6, 0));
                 TextView t = Ui.text(c, "", 16, Ui.TEXT, false);
-                t.setMaxLines(2);
+                t.setMaxLines(listImages ? 3 : 2);
                 t.setEllipsize(android.text.TextUtils.TruncateAt.END);
                 r.addView(t, Ui.lp(c, 0, -2, 1, 0, 0, 0, 0));
             }
@@ -504,18 +792,8 @@ class NodePanel extends Panel {
             } else {
                 img.setVisibility(View.GONE);
             }
-            String ic;
-            switch (n.kind) {
-                case FOLDER: ic = "▸"; break;
-                case VIDEO: case LIVE: case FILE: ic = "▶"; break;
-                case AUDIO: ic = "♪"; break;
-                case RADIO: ic = "◉"; break;
-                case ACTION: case TASK: ic = "•"; break;
-                case CHOICE: ic = "…"; break;
-                default: ic = "";
-            }
             TextView icon = (TextView) r.getChildAt(1);
-            icon.setText(ic);
+            icon.setText(icon(n));
             icon.setTextColor(Ui.kodi ? Ui.MUTED : Ui.ACCENT);
             TextView t = (TextView) r.getChildAt(2);
             t.setText(n.title);

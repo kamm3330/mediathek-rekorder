@@ -36,10 +36,10 @@ public class ConfigActivity extends BaseActivity {
     /** Lokal speichern erst ab so viel freiem Platz. */
     private static final long MIN_LOCAL = 2_000_000_000L;
     private Button bTest, bShow, bDir, bAd, bTarget, bPlayer, bDrive2, bSort, bUrls, bE2, bChannel, bTheme, bFont, bHbvImg, bRss,
-            bPics, bSlide;
+            bPics, bSlide, bLists, bDocs1, bDocs2, bWeather, bMail, bMailPin, bYoutube;
     /** Seite für Netzlaufwerk 2? */
     private boolean two;
-    /** 1 = Aufnahmen, 2 = Netzlaufwerk 2, 3 = Bilder. */
+    /** 1 = Aufnahmen, 2 = Netzlaufwerk 2, 3 = Bilder, 4 = Playlisten. */
     private int drive;
     private TextView log;
     private ScrollView logScroll;
@@ -50,8 +50,8 @@ public class ConfigActivity extends BaseActivity {
         super.onCreate(b);
         drive = getIntent().getIntExtra(DRIVE, 1);
         two = drive >= 2;
-        saved = drive == 3 ? Prefs.configPics(this) : two ? Prefs.config2(this) : Prefs.config(this);
-        if (drive == 3 && saved.host.isEmpty()) { // Vorschlag: gleicher Server wie die Aufnahmen
+        saved = drive >= 5 ? Prefs.configDocs(this, drive - 4) : drive == 4 ? Prefs.configLists(this) : drive == 3 ? Prefs.configPics(this) : two ? Prefs.config2(this) : Prefs.config(this);
+        if (drive >= 3 && saved.host.isEmpty()) { // Vorschlag: gleicher Server wie die Aufnahmen
             SftpConfig one = Prefs.config(this);
             saved.host = one.host;
             saved.port = one.port;
@@ -59,10 +59,11 @@ public class ConfigActivity extends BaseActivity {
             saved.pass = one.pass;
             saved.hostKey = one.hostKey;
         }
-        LinearLayout p = Ui.page(this, drive == 3 ? "Einstellungen · Bilder (Menü „Bilder“ und Diashow bei Radio/Podcast)"
+        LinearLayout p = Ui.page(this, drive >= 5 ? "Einstellungen · PDF-Ordner " + (drive - 4) + " (SFTP / SSHFS, Menü „PDF“)" : drive == 4 ? "Einstellungen · Playlist-Ordner (SFTP / SSHFS)" : drive == 3 ? "Einstellungen · Bilder (Menü „Bilder“ und Diashow bei Radio/Podcast)"
                 : two ? "Einstellungen · Netzlaufwerk 2 (nur Abspielen und Löschen)"
                 : "Einstellungen · Netzlaufwerk (SFTP / SSHFS)");
         LinearLayout body = Ui.row(this);
+        body.setClipChildren(true); // gescrollte Knöpfe nicht über die Überschrift zeichnen
 
         LinearLayout form = Ui.col(this);
         host = field(form, "Server", "z. B. 192.168.0.100", saved.host, TEXT, null);
@@ -71,8 +72,8 @@ public class ConfigActivity extends BaseActivity {
         bShow = Ui.button(this, "Zeigen", this::togglePassword);
         pass = field(form, "Passwort", "Passwort", saved.pass, HIDDEN, bShow);
         bDir = Ui.button(this, "Wählen …", this::browse);
-        dir = field(form, drive == 3 ? "Bilder-Ordner" : two ? "Ordner" : "Zielordner",
-                drive == 3 ? "z. B. /mnt/hd/USER/Bilder/" : two ? "z. B. /mnt/filme/" : "/mnt/hd/KINO/", saved.dir, TEXT, bDir);
+        dir = field(form, drive >= 4 ? "Ordner" : drive == 3 ? "Bilder-Ordner" : two ? "Ordner" : "Zielordner",
+                drive >= 5 ? "z. B. /mnt/hd/Dokumente/" : drive == 4 ? "z. B. /mnt/hd/Musik/Playlisten/" : drive == 3 ? "z. B. /mnt/hd/USER/Bilder/" : two ? "z. B. /mnt/filme/" : "/mnt/hd/KINO/", saved.dir, TEXT, bDir);
 
         LinearLayout buttons = Ui.row(this);
         bTest = Ui.button(this, "TEST", () -> test(false));
@@ -98,7 +99,15 @@ public class ConfigActivity extends BaseActivity {
         right.addView(Ui.text(this, "Testergebnis", 17, Ui.TEXT, true), Ui.lp(this, -1, -2, 0, 0, 0, 0, 8));
         log = Ui.text(this, "", 15, Ui.MUTED, false);
         log.setLineSpacing(0, 1.2f);
-        log.setText(drive == 3 ? "Die Bilder aus diesem Ordner (mit Unterordnern) zeigt das Menü „Bilder“. Bei Radio und Podcast "
+        log.setText(drive >= 5 ? "Die Dokumente aus diesem Ordner (mit Unterordnern) zeigt das Menü „PDF“: PDF, Word (docx), Excel (xlsx), "
+                + "PowerPoint (pptx), OpenOffice (odt, ods, odp) und Text.\n\nZum Anzeigen wird die Datei kurz in den Zwischenspeicher der App "
+                + "geladen und beim Schließen wieder gelöscht.\n\nMit TEST wird geprüft: Erreichbarkeit, Anmeldung und ob der Ordner "
+                + "lesbar ist. Es wird nichts geschrieben."
+                : drive == 4 ? "Die Playlisten aus diesem Ordner (auch in Unterordnern) zeigt das Menü „Playlist“: m3u, m3u8, pls, xspf, "
+                + "asx und wpl, mit Musik, Videos und Internet-Adressen. Ordner mit Musik oder Videos ohne Playlist lassen sich ebenfalls abspielen.\n\n"
+                + "Die Titel dürfen auch außerhalb dieses Ordners auf demselben Server liegen.\n\nMit TEST wird geprüft: Erreichbarkeit, "
+                + "Anmeldung und ob der Ordner lesbar ist. Es wird nichts geschrieben."
+                : drive == 3 ? "Die Bilder aus diesem Ordner (mit Unterordnern) zeigt das Menü „Bilder“. Bei Radio und Podcast "
                 + "läuft damit eine Diashow (Einstellungen: „Diashow“).\n\nDie Bilder werden nur in den Arbeitsspeicher geladen, "
                 + "auf dem Fernseher wird nichts gespeichert.\n\nMit TEST wird geprüft: Erreichbarkeit, Anmeldung und ob der Ordner "
                 + "lesbar ist. Es wird nichts geschrieben."
@@ -198,6 +207,43 @@ public class ConfigActivity extends BaseActivity {
         more8.addView(bSlide, Ui.lp(this, 0, -2, 1, 0, 0, 0, 0));
         Ui.trapEnds(bPics, bSlide);
         form.addView(more8, Ui.lp(this, -1, -2, 0, 0, 10, 0, 0));
+
+        LinearLayout more9 = Ui.row(this);
+        bLists = Ui.button(this, "", () -> startActivity(new android.content.Intent(this, ConfigActivity.class).putExtra(DRIVE, 4)));
+        more9.addView(bLists, Ui.lp(this, 0, -2, 1, 0, 0, 0, 0));
+        Ui.trapEnds(bLists, bLists);
+        form.addView(more9, Ui.lp(this, -1, -2, 0, 0, 10, 0, 0));
+
+        // Menü „PDF“: zwei Ordner (Auswahl oben rechts im Menü)
+        LinearLayout more10 = Ui.row(this);
+        bDocs1 = Ui.button(this, "", () -> startActivity(new android.content.Intent(this, ConfigActivity.class).putExtra(DRIVE, 5)));
+        more10.addView(bDocs1, Ui.lp(this, 0, -2, 1, 0, 0, 10, 0));
+        bDocs2 = Ui.button(this, "", () -> startActivity(new android.content.Intent(this, ConfigActivity.class).putExtra(DRIVE, 6)));
+        more10.addView(bDocs2, Ui.lp(this, 0, -2, 1, 0, 0, 0, 0));
+        Ui.trapEnds(bDocs1, bDocs2);
+        form.addView(more10, Ui.lp(this, -1, -2, 0, 0, 10, 0, 0));
+
+        // Menü „Wetter“: vier Bild-Adressen
+        LinearLayout more11 = Ui.row(this);
+        bWeather = Ui.button(this, "Wetter: 4 Bild-Adressen …", this::weatherUrls);
+        more11.addView(bWeather, Ui.lp(this, 0, -2, 1, 0, 0, 0, 0));
+        Ui.trapEnds(bWeather, bWeather);
+        form.addView(more11, Ui.lp(this, -1, -2, 0, 0, 10, 0, 0));
+
+        // Menü „E-Mail“: Postfach und PIN; Menü „YouTube“: API-Schlüssel
+        LinearLayout more12 = Ui.row(this);
+        bMail = Ui.button(this, "", () -> MailSetup.account(this, this::showMore));
+        more12.addView(bMail, Ui.lp(this, 0, -2, 1.4f, 0, 0, 10, 0));
+        bMailPin = Ui.button(this, "E-Mail: PIN ändern …", this::changePin);
+        more12.addView(bMailPin, Ui.lp(this, 0, -2, 1, 0, 0, 0, 0));
+        Ui.trapEnds(bMail, bMailPin);
+        form.addView(more12, Ui.lp(this, -1, -2, 0, 0, 10, 0, 0));
+
+        LinearLayout more13 = Ui.row(this);
+        bYoutube = Ui.button(this, "", () -> YoutubePanel.askKey(this, this::showMore));
+        more13.addView(bYoutube, Ui.lp(this, 0, -2, 1, 0, 0, 0, 0));
+        Ui.trapEnds(bYoutube, bYoutube);
+        form.addView(more13, Ui.lp(this, -1, -2, 0, 0, 10, 0, 0));
         showMore();
     }
 
@@ -222,8 +268,53 @@ public class ConfigActivity extends BaseActivity {
         bHbvImg.setText("HBV: Bilder " + (Prefs.hbvImages(this) ? "laden" : "nicht laden"));
         bRss.setText("RSS-Schrift: " + Prefs.rssFont(this));
         bPics.setText(Prefs.hasPics(this) ? "Bilder: " + Prefs.configPics(this).cleanDir() + " …" : "Bilder-Ordner (Diashow) …");
+        bLists.setText(Prefs.hasLists(this) ? "Playlisten: " + Prefs.configLists(this).cleanDir() + " …" : "Playlist-Ordner einrichten …");
+        bDocs1.setText(Prefs.hasDocs(this, 1) ? "PDF 1: " + Prefs.configDocs(this, 1).cleanDir() + " …" : "PDF-Ordner 1 einrichten …");
+        bDocs2.setText(Prefs.hasDocs(this, 2) ? "PDF 2: " + Prefs.configDocs(this, 2).cleanDir() + " …" : "PDF-Ordner 2 einrichten …");
+        de.mediathek.rekorder.core.MailBox.Config mc = Prefs.mail(this);
+        bMail.setText(mc.isComplete() ? "E-Mail: " + mc.user + " …" : "E-Mail-Konto einrichten …");
+        bYoutube.setText("YouTube-API-Schlüssel: " + (Prefs.youtube(this).isEmpty() ? "fehlt …" : "eingerichtet …"));
         int ss = Prefs.slideSeconds(this);
         bSlide.setText("Diashow bei Radio/Podcast: " + (ss == 0 ? "aus" : ss + " s"));
+    }
+
+    /** Die PIN lässt sich nur mit der alten PIN ändern, daher im Bereich „E-Mail“ selbst. */
+    private void changePin() {
+        if (!Prefs.mail(this).isComplete()) { Ui.message(this, "E-Mail", "Bitte zuerst ein E-Mail-Konto einrichten."); return; }
+        MailPanel.changePin = android.os.SystemClock.elapsedRealtime() + 60_000;
+        startActivity(new android.content.Intent(this, HomeActivity.class).putExtra(HomeActivity.SECTION, HomeActivity.MAIL));
+        finish();
+    }
+
+    /** Vier Eingabefelder für die Bilder im Menü „Wetter“ (JPG, PNG oder animiertes GIF). */
+    private void weatherUrls() {
+        String[] cur = Prefs.weather(this);
+        LinearLayout box = Ui.col(this);
+        box.setPadding(Ui.dp(this, 20), Ui.dp(this, 6), Ui.dp(this, 20), 0);
+        EditText[] f = new EditText[4];
+        for (int i = 0; i < 4; i++) {
+            box.addView(Ui.text(this, "Bild " + (i + 1), 13, Ui.MUTED, false), Ui.lp(this, -1, -2, 0, 0, i == 0 ? 0 : 8, 0, 2));
+            f[i] = Ui.edit(this, "https://… (leer = kein Bild)", TEXT);
+            f[i].setTextSize(14);
+            f[i].setText(cur[i]);
+            box.addView(f[i], Ui.lp(this, -1, -2, 0, 0, 0, 0, 0));
+        }
+        ScrollView sv = new ScrollView(this);
+        sv.addView(box);
+        AlertDialog d = new AlertDialog.Builder(this).setTitle("Wetter: Bild-Adressen (JPG, PNG, animiertes GIF)").setView(sv)
+                .setPositiveButton("Speichern", (x, w) -> {
+                    String[] u = new String[4];
+                    for (int i = 0; i < 4; i++) u[i] = f[i].getText().toString();
+                    Prefs.setWeather(this, u);
+                    Toast.makeText(this, "Wetter-Adressen gespeichert", Toast.LENGTH_SHORT).show();
+                })
+                .setNeutralButton("Vorgaben (DWD)", (x, w) -> {
+                    Prefs.setWeather(this, Prefs.WEATHER_DEFAULTS);
+                    Toast.makeText(this, "DWD-Vorgaben wiederhergestellt", Toast.LENGTH_SHORT).show();
+                })
+                .setNegativeButton("Abbrechen", null).create();
+        d.show();
+        f[0].requestFocus();
     }
 
     private static final int[] SLIDE = {0, 5, 10, 20, 30, 60};
@@ -383,11 +474,13 @@ public class ConfigActivity extends BaseActivity {
 
     /** Netzlaufwerk 2 vergessen (Nachfrage, „Abbrechen“ vorausgewählt). */
     private void remove2() {
-        String what = drive == 3 ? "Bilder-Ordner" : "Netzlaufwerk 2";
+        String what = drive >= 5 ? "PDF-Ordner " + (drive - 4) : drive == 4 ? "Playlist-Ordner" : drive == 3 ? "Bilder-Ordner" : "Netzlaufwerk 2";
         AlertDialog d = new AlertDialog.Builder(this).setTitle(what + " entfernen?")
                 .setMessage("Die Zugangsdaten werden aus der App gelöscht. Auf dem Server wird nichts verändert.")
                 .setPositiveButton("Entfernen", (x, w) -> {
-                    if (drive == 3) Prefs.removePics(this);
+                    if (drive >= 5) Prefs.removeDocs(this, drive - 4);
+                    else if (drive == 4) Prefs.removeLists(this);
+                    else if (drive == 3) Prefs.removePics(this);
                     else Prefs.remove2(this);
                     Toast.makeText(this, what + " entfernt", Toast.LENGTH_LONG).show();
                     finish();
@@ -398,7 +491,9 @@ public class ConfigActivity extends BaseActivity {
     }
 
     private void persist(SftpConfig c) {
-        if (drive == 3) Prefs.savePics(this, c);
+        if (drive >= 5) Prefs.saveDocs(this, drive - 4, c);
+        else if (drive == 4) Prefs.saveLists(this, c);
+        else if (drive == 3) Prefs.savePics(this, c);
         else if (two) Prefs.save2(this, c);
         else Prefs.save(this, c);
     }
@@ -531,7 +626,7 @@ public class ConfigActivity extends BaseActivity {
             Exception err = null;
             try {
                 Sftp.Log l = (ok, t) -> runOnUiThread(() -> append((ok ? "✓ " : "⚠ ") + t, ok ? Ui.OK : Ui.ACCENT));
-                fp = two ? Sftp.testRead(c, l) : Sftp.test(c, createDir, l);
+                fp = two ? Sftp.testRead(c, drive == 4, l) : Sftp.test(c, createDir, l);
             } catch (Exception e) {
                 err = e;
             }

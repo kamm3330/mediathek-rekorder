@@ -76,15 +76,30 @@ final class FilmList {
         d.setBackground(Ui.shape(a, Ui.PANEL, 0));
         d.setPadding(Ui.dp(a, 16), Ui.dp(a, 14), Ui.dp(a, 16), Ui.dp(a, 14));
         dTitle = Ui.text(a, "", 17, Ui.TEXT, true);
-        dTitle.setMaxLines(3);
+        dTitle.setMaxLines(4);
         dMeta = Ui.text(a, "", 13, Ui.ACCENT, false);
         dText = Ui.text(a, "", 14, Ui.MUTED, false);
         dText.setEllipsize(android.text.TextUtils.TruncateAt.END);
         dText.setMaxLines(11);
-        d.addView(dTitle);
+        LinearLayout head = Ui.row(a);
+        head.addView(dTitle, Ui.lp(a, 0, -2, 1, 0, 0, 8, 0));
+        android.widget.ImageView full = FullText.button(a, this::fullscreen);
+        full.setNextFocusLeftId(list.getId());
+        full.setNextFocusRightId(full.getId());
+        play.beyond = full::requestFocus;
+        head.addView(full, Ui.lp(a, 44, 34, 0, 0, 0, 0, 0));
+        d.addView(head);
         d.addView(dMeta, Ui.lp(a, -1, -2, 0, 0, 6, 0, 8));
         d.addView(dText);
         body.addView(d, Ui.lp(a, 0, -1, 1, 0, 0, 0, 0));
+    }
+
+    /** Beschreibung des gewählten Films im Vollbild. */
+    private void fullscreen() {
+        int i = list.getSelectedItemPosition();
+        if (i < 0 || i >= films.size()) return;
+        Film f = films.get(i);
+        FullText.show(a, f.title, meta(f, "\n") + "\n\n" + (f.description.isEmpty() ? "(keine Beschreibung)" : f.description), null);
     }
 
     /** Daten geändert (auch Sterne neu abgleichen). */

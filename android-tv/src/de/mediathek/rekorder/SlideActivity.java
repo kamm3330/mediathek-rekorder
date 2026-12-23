@@ -18,6 +18,8 @@ public class SlideActivity extends BaseActivity {
 
     private SlideView show;
 
+    @Override protected boolean keepsScreenOn() { return true; }
+
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);

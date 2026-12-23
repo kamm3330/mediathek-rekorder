@@ -24,12 +24,38 @@ final class Player {
 
     /** Treffer direkt aus der Mediathek, in der besten abrufbaren Qualität. */
     static void play(Activity a, Film f) {
+        if (isAudio(f)) { listen(a, f); return; }
+        playFull(a, f);
+    }
+
+    /** Immer im Vollbild-Player (spulen, Diashow). */
+    static void playFull(Activity a, Film f) {
         prepare(a, f.title, false, true, () -> firstWorking(f.urlHd, f.urlStd, f.urlLow));
+    }
+
+    /** Audio (DLF, Podcast) im Hintergrund, die App bleibt bedienbar. */
+    static void listen(Activity a, Film f) {
+        prepare(a, f.title, false, true, true, null, () -> firstWorking(f.urlHd, f.urlStd, f.urlLow));
+    }
+
+    /** Radio-Livestream im Hintergrund. */
+    static void listenLive(Activity a, String name, String url) {
+        prepare(a, name + " live", false, false, true, null, () -> firstWorking(url));
+    }
+
+    /** Gemerkte Podcast-Folge o. Ä. (an der Dateiendung erkannt)? */
+    private static boolean isAudio(Film f) {
+        return f.urlHd.isEmpty() && f.urlStd.split("[?#]")[0].matches("(?i).*\\.(mp3|m4a|aac|ogg|opus)");
     }
 
     /** Live-Stream eines Senders. */
     static void live(Activity a, String name, String url) {
         prepare(a, name + " live", false, false, () -> firstWorking(url));
+    }
+
+    /** Radiosender: im Player wahlweise Diashow oder Sender-Logo (logo darf leer sein). */
+    static void radio(Activity a, String name, String url, String logo) {
+        prepare(a, name + " live", false, false, logo == null ? "" : logo, () -> firstWorking(url));
     }
 
     /** Stream mit gemerkter Position (z. B. Aufnahme auf dem Receiver, Podcast-Folge). */
@@ -88,6 +114,16 @@ final class Player {
 
     /** local: Datei über den eigenen Wiedergabe-Server; resume: Position merken (nicht bei Live). */
     private static void prepare(Activity a, String title, boolean local, boolean resume, Source s) {
+        prepare(a, title, local, resume, null, s);
+    }
+
+    /** logo: nur bei Radio, sonst null. */
+    private static void prepare(Activity a, String title, boolean local, boolean resume, String logo, Source s) {
+        prepare(a, title, local, resume, false, logo, s);
+    }
+
+    /** background: nur Ton über AudioService statt eines Players im Vollbild. */
+    private static void prepare(Activity a, String title, boolean local, boolean resume, boolean background, String logo, Source s) {
         if (busy) return; // zweiter Tastendruck während der Prüfung
         busy = true;
         Toast.makeText(a, "Wiedergabe wird vorbereitet …", Toast.LENGTH_SHORT).show();
@@ -108,11 +144,12 @@ final class Player {
                 }
                 try {
                     if (local) PlayService.start(a);
+                    if (background) { AudioService.start(a, url, title, resume ? title : ""); return; }
                 } catch (RuntimeException x) {
                     Ui.message(a, "Wiedergabe nicht möglich", Sftp.explain(x));
                     return;
                 }
-                launch(a, url, title, resume ? title : "");
+                launch(a, url, title, resume ? title : "", logo);
             });
         }).start();
     }
@@ -128,21 +165,22 @@ final class Player {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
     }
 
-    private static void launch(Activity a, String url, String title, String key) {
+    private static void launch(Activity a, String url, String title, String key, String logo) {
         if (Prefs.internalPlayer(a)) {
-            PlayerActivity.start(a, url, title, key);
+            PlayerActivity.start(a, url, title, key, logo);
             return;
         }
-        vlc(a, url, title, key);
+        vlc(a, url, title, key, logo);
     }
 
     /** In VLC öffnen; fehlt VLC, im eigenen Player. */
-    static void vlc(Activity a, String url, String title, String key) {
+    static void vlc(Activity a, String url, String title, String key, String logo) {
+        AudioService.stop();
         try {
             a.startActivity(new Intent(intent(url, title)).setPackage("org.videolan.vlc"));
         } catch (ActivityNotFoundException e) {
             Toast.makeText(a, "VLC ist nicht installiert – eigener Player", Toast.LENGTH_LONG).show();
-            PlayerActivity.start(a, url, title, key);
+            PlayerActivity.start(a, url, title, key, logo);
         }
     }
 }

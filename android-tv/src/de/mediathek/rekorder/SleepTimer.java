@@ -183,6 +183,7 @@ final class SleepTimer {
 
     private static void shutdown(Context c) {
         changed();
+        AudioService.stop();
         // Wiedergabe stoppen und App schließen (Aufnahmen im Hintergrund laufen weiter)
         for (WeakReference<Activity> r : new ArrayList<>(open)) {
             Activity x = r.get();
@@ -193,6 +194,8 @@ final class SleepTimer {
             if (dpm != null && dpm.isAdminActive(admin(c))) {
                 // kurz warten, bis die Wiedergabe beendet ist
                 h.postDelayed(() -> { try { dpm.lockNow(); } catch (Exception ignored) { } }, 1500);
+            } else {
+                h.postDelayed(ScreenOffService::lock, 1500); // Bedienungshilfe (App auf externem Speicher)
             }
         }
     }
@@ -203,11 +206,36 @@ final class SleepTimer {
 
     static boolean canScreenOff(Context c) {
         DevicePolicyManager dpm = c.getSystemService(DevicePolicyManager.class);
+        return dpm != null && dpm.isAdminActive(admin(c)) || ScreenOffService.enabled(c);
+    }
+
+    static boolean adminActive(Context c) {
+        DevicePolicyManager dpm = c.getSystemService(DevicePolicyManager.class);
         return dpm != null && dpm.isAdminActive(admin(c));
+    }
+
+    /** Liegt die App auf externem Speicher (dort ist kein Geräteadministrator erlaubt)? */
+    static boolean external(Context c) {
+        return !android.os.storage.StorageManager.UUID_DEFAULT.equals(c.getApplicationInfo().storageUuid);
+    }
+
+    /** Geräteadministrator abgeben (nicht gebraucht; nur ohne ihn lässt sich die App auf externen Speicher verschieben). */
+    static void releaseScreenOff(Context c) {
+        DevicePolicyManager dpm = c.getSystemService(DevicePolicyManager.class);
+        try { if (dpm != null && dpm.isAdminActive(admin(c))) dpm.removeActiveAdmin(admin(c)); } catch (Exception ignored) { }
     }
 
     /** Erlaubnis „Bildschirm sperren“ anfragen; false = auf diesem Gerät nicht möglich. */
     static boolean requestScreenOff(Activity a) {
+        if (android.os.Build.VERSION.SDK_INT >= 28) {
+            // Bedienungshilfe einschalten lassen (geht auch auf externem Speicher)
+            try {
+                a.startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS));
+                return true;
+            } catch (Exception e) {
+                if (external(a)) return false;
+            }
+        }
         Intent i = new Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN)
                 .putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, admin(a))
                 .putExtra(DevicePolicyManager.EXTRA_ADD_EXPLANATION,

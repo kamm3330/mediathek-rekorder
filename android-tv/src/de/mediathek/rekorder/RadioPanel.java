@@ -18,7 +18,7 @@ import java.util.List;
 final class RadioPanel extends Panel {
     private static final String RB = "https://de1.api.radio-browser.info/json/stations/";
     private TileGrid g;
-    private Button reload;
+    private Button reload, show;
     private int gen;
     private boolean loaded;
 
@@ -31,8 +31,12 @@ final class RadioPanel extends Panel {
         g = new TileGrid(a, 140, 116);
         p.addView(g.grid, Ui.lp(a, -1, 0, 1, 0, 0, 0, 0));
         LinearLayout foot = Ui.row(a);
-        foot.addView(Ui.text(a, "OK: hören      Sender: Radio.txt im Aufnahme-Ordner (Name=URL)", 12, Ui.MUTED, false),
+        foot.addView(Ui.text(a, "OK: hören (im Hintergrund, ■ neben der Uhr stoppt)      OK lang: im Player      Sender: Radio.txt (Name=URL)", 12, Ui.MUTED, false),
                 Ui.lp(a, 0, -2, 1, 0, 0, 8, 0));
+        show = Ui.button(a, "", () -> Ui.choose(a, "Beim Radiohören zeigen", new String[]{"Diashow (Bilder-Ordner)", "Radio-Logo"},
+                Prefs.radioLogo(a) ? 1 : 0, i -> { Prefs.setRadioLogo(a, i == 1); showMode(); }));
+        show.setTextSize(12);
+        foot.addView(show, Ui.lp(a, -2, -2, 0, 0, 0, 8, 0));
         reload = Ui.button(a, "↻ Neu laden", this::load);
         reload.setTextSize(12);
         foot.addView(reload);
@@ -40,9 +44,22 @@ final class RadioPanel extends Panel {
         return p;
     }
 
-    @Override void shown() { if (!loaded) load(); }
+    private void showMode() { show.setText("Player-Anzeige: " + (Prefs.radioLogo(a) ? "Radio-Logo" : "Diashow")); }
 
-    @Override void focus() { if (g.tiles.isEmpty()) reload.requestFocus(); else g.grid.requestFocus(); }
+    @Override void shown() {
+        showMode();
+        if (!loaded) load();
+    }
+
+    @Override void resume() { showMode(); } // im Player evtl. umgeschaltet
+
+    /** OK/► kam, bevor die Senderliste geladen war. */
+    private boolean wantGrid;
+
+    @Override void focus() {
+        wantGrid = g.tiles.isEmpty();
+        if (wantGrid) reload.requestFocus(); else g.grid.requestFocus();
+    }
 
     private void load() {
         loaded = true;
@@ -67,11 +84,13 @@ final class RadioPanel extends Panel {
         for (Feeds.Entry e : es) {
             TileGrid.Tile x = new TileGrid.Tile(e.name, "");
             x.image = !e.logo.isEmpty() ? e.logo : known.optString(e.url, "").isEmpty() ? null : known.optString(e.url);
-            x.click = () -> Player.live(a, e.name, e.url);
+            x.click = () -> Player.listenLive(a, e.name, e.url); // im Hintergrund wie DLF/Podcast
+            x.longClick = () -> Player.radio(a, e.name, e.url, x.image); // Vollbild mit Diashow/Logo
             l.add(x);
         }
         g.set(l);
-        if (a.inContent() && !l.isEmpty() && !reload.hasFocus()) g.grid.requestFocus();
+        if (a.inContent() && !l.isEmpty() && (wantGrid || !reload.hasFocus() && !show.hasFocus())) g.grid.requestFocus();
+        wantGrid = false;
     }
 
     private static JSONObject known(SharedPreferences sp) {
@@ -86,11 +105,9 @@ final class RadioPanel extends Panel {
             if (my != gen) return;
             JSONObject known = known(sp);
             if (!e.logo.isEmpty() || known.has(e.url)) continue;
-            String icon = "";
+            String icon;
             try {
-                icon = favicon(Http.getText(RB + "byurl?url=" + java.net.URLEncoder.encode(e.url, "UTF-8"))[1]);
-                if (icon.isEmpty()) icon = favicon(Http.getText(RB + "byname/" + java.net.URLEncoder.encode(e.name, "UTF-8").replace("+", "%20")
-                        + "?limit=5&order=votes&reverse=true&hidebroken=true")[1]);
+                icon = search(e.name, e.url);
             } catch (Exception ignored) {
                 continue; // später erneut versuchen
             }
@@ -109,6 +126,18 @@ final class RadioPanel extends Panel {
             }
             g.changed();
         });
+    }
+
+    private static String search(String name, String url) throws Exception {
+        String icon = favicon(Http.getText(RB + "byurl?url=" + java.net.URLEncoder.encode(url, "UTF-8"))[1]);
+        return !icon.isEmpty() ? icon : favicon(Http.getText(RB + "byname/" + java.net.URLEncoder.encode(name, "UTF-8").replace("+", "%20")
+                + "?limit=5&order=votes&reverse=true&hidebroken=true")[1]);
+    }
+
+    /** Logo eines Senders, der nicht in Radio.txt stehen muss (Netzzugriff); leer = keins gefunden. */
+    static String logo(android.content.Context c, String name, String url) {
+        String l = known(Prefs.sp(c)).optString(url, "");
+        try { return l.isEmpty() ? search(name, url) : l; } catch (Exception e) { return ""; }
     }
 
     private static String favicon(String json) throws Exception {

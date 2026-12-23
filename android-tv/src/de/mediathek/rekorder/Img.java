@@ -24,6 +24,9 @@ final class Img {
     private static final ExecutorService RUN = Executors.newFixedThreadPool(4);
     private static final Handler UI = new Handler(Looper.getMainLooper());
 
+    /** Breite für große Darstellung (Vollbild-Text, Radio-Logo); wird getrennt von den Vorschaubildern gemerkt. */
+    static final int BIG = 1280;
+
     private Img() {}
 
     /** Bild in die Ansicht laden; fallback (Ressource, 0 = leer) solange/falls es nicht geht. */
@@ -38,7 +41,8 @@ final class Img {
             if (done != null) done.done(false);
             return;
         }
-        Bitmap b = CACHE.get(url);
+        String id = maxW >= BIG ? url + "#gross" : url;
+        Bitmap b = CACHE.get(id);
         if (b != null) {
             v.setImageBitmap(b);
             if (done != null) done.done(true);
@@ -47,12 +51,22 @@ final class Img {
         if (fallback != 0) v.setImageResource(fallback); else v.setImageDrawable(null);
         RUN.execute(() -> {
             Bitmap r = fetch(url, maxW);
-            if (r == null) BAD.add(url); else CACHE.put(url, r);
+            if (r == null) BAD.add(url); else CACHE.put(id, r);
             UI.post(() -> {
                 if (!url.equals(v.getTag(R.id.img_url))) return; // Zeile wurde inzwischen wiederverwendet
                 if (r != null) v.setImageBitmap(r);
                 if (done != null) done.done(r != null);
             });
+        });
+    }
+
+    /** Bild schon in den Speicher holen, damit es beim Weiterblättern sofort da ist. */
+    static void preload(String url, int maxW) {
+        if (url == null || url.isEmpty() || BAD.contains(url) || CACHE.get(url) != null) return;
+        RUN.execute(() -> {
+            if (CACHE.get(url) != null) return;
+            Bitmap r = fetch(url, maxW);
+            if (r != null) CACHE.put(url, r);
         });
     }
 
@@ -70,7 +84,7 @@ final class Img {
             BitmapFactory.decodeByteArray(data, 0, data.length, o);
             if (o.outWidth <= 0) return null;
             int s = 1;
-            while (o.outWidth / (s * 2) >= maxW) s *= 2;
+            while (o.outWidth / (s * 2) >= maxW || (long) (o.outWidth / s) * (o.outHeight / s) > 5_000_000) s *= 2;
             BitmapFactory.Options d = new BitmapFactory.Options();
             d.inSampleSize = s;
             return BitmapFactory.decodeByteArray(data, 0, data.length, d);

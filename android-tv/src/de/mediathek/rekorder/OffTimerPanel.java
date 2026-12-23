@@ -122,13 +122,19 @@ final class OffTimerPanel extends Panel {
     private void toggleScreen() {
         boolean on = !SleepTimer.screenOff(a);
         SleepTimer.setScreenOff(a, on);
+        if (!on && SleepTimer.adminActive(a)) {
+            SleepTimer.releaseScreenOff(a);
+            android.widget.Toast.makeText(a, "Geräteadministrator abgegeben – die App lässt sich jetzt auf externen Speicher verschieben",
+                    android.widget.Toast.LENGTH_LONG).show();
+        }
         if (on && !SleepTimer.canScreenOff(a)) {
             Ui.confirm(a, "Bildschirm ausschalten erlauben",
-                    "Zum Ausschalten des Bildschirms braucht die App die Android-Berechtigung „Bildschirm sperren“ "
-                            + "(Geräteadministrator, nur diese eine Funktion).\n\nJetzt anfragen?", "Erlauben …", () -> {
+                    "Zum Ausschalten des Bildschirms braucht die App eine Bedienungshilfe: In den Einstellungen unter "
+                            + "„Bedienungshilfen“ den Dienst „Mediathek Off-Timer“ einschalten. Er schaltet nur den Bildschirm aus "
+                            + "und liest keine Inhalte.\n\nEinstellungen jetzt öffnen?", "Öffnen …", () -> {
                         if (!SleepTimer.requestScreenOff(a))
                             Ui.message(a, "Nicht möglich", "Dieses Gerät bietet die Abfrage nicht an. Einmalig am PC per ADB:\n\n"
-                                    + "adb shell dpm set-active-admin de.mediathek.rekorder/.SleepTimer\\$Admin");
+                                    + "adb shell settings put secure enabled_accessibility_services de.mediathek.rekorder/.ScreenOffService");
                     });
         }
         update();

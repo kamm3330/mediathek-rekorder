@@ -11,7 +11,7 @@ Android TV app and Linux version. UI language: German.*
 
 ## Downloads
 
-Unter [**Releases**](../../releases/latest):
+Android: [**neueste Version**](../../releases/latest) · Linux: [**Release 2.2**](../../releases/tag/v2.2)
 
 | Datei | Für |
 |---|---|
@@ -28,7 +28,7 @@ und installieren („Unbekannte Apps installieren“ erlauben).
 **Linux (AppImage):** `chmod +x Mediathek-Rekorder-*.AppImage && ./Mediathek-Rekorder-*.AppImage` – zum Abspielen wird
 **mpv** (oder VLC) des Systems benutzt: `sudo apt install mpv`.
 
-## Android TV (Version 2.x) – Funktionen
+## Android TV (Version 3.x) – Funktionen
 
 Oberfläche im Stil von KODI (Estuary): links eine schmale Leiste, rechts der Bereich, oben rechts die Uhr.
 
@@ -43,6 +43,14 @@ Oberfläche im Stil von KODI (Estuary): links eine schmale Leiste, rechts der Be
 - **Radio** (`Radio.txt`: Name=URL, Logos von radio-browser.info), **Podcast** (`Podcasts.opml`),
   **RSS-Feed** (`RSS.txt`, Feed-Auswahl, eigene Schriftgröße, Links als Webseite öffnen)
 - **Bilder** – Ordner per SFTP mit Vorschaubildern, Diashow; Diashow auch bei Radio/Podcast
+- **DLF**, **DLNA**, **Playlist**, **PDF**/Office-Dokumente, **Instapaper**, **Note** (Notizblock), **Wiki**, **Wetter**, **Apps**
+- **Tagesschau** – Nachrichten, Ressorts, Regionales, Sendungen; Text und Video direkt im Bereich
+- **Kalender** – Woche/Monat/Jahr, Feiertage je Bundesland, eigene Kalender (`Kalender.txt`, .ics, z. B. Müllabfuhr)
+- **YouTube** – Rubriken, Suche, Kanäle, eigene Abos (eigener API-Schlüssel nötig)
+- **E-Mail** – die neuesten 50 E-Mails per IMAP, nur lesen, mit PIN geschützt
+- **WEB** – Links aus `web.txt` als Kacheln, öffnen im Browser des Geräts
+- **Chart** – Indizes, Rohstoffe, Euro, Bitcoin von 1 Tag bis 2 Jahre
+- **Spiele** – Solitär, Dame, Mühle, Scrabble, Sudoku, Reversi, Yacht, 2048
 - **Off-Timer** – nach 30 Min … 4 Std, zu einer Uhrzeit oder wenn die Wiedergabe fertig ist: alles aus (auch Bildschirm)
 - **Hilfe** – alle Funktionen und Tasten in der App
 - Einstellungen: Netzlaufwerke, Farbschemata aus KODI Estuary, Schriftgröße der ganzen App, Player intern/VLC u. v. m.
@@ -53,8 +61,8 @@ Mehr: [android-tv/README.md](android-tv/README.md)
 ## Linux (Version 1.0.x)
 
 Java/Swing-Oberfläche für Fernbedienung (Pfeiltasten/OK/Zurück), Wiedergabe mit mpv oder VLC, gleiche Kernfunktionen
-(Suche, Aufnehmen aufs Netzlaufwerk, Merkliste, HBV, EPG, Enigma2). Die neuen Bereiche der Android-Version 2.x
-(Radio, Podcast, RSS, Bilder, Off-Timer) gibt es dort noch nicht.
+(Suche, Aufnehmen aufs Netzlaufwerk, Merkliste, HBV, EPG, Enigma2). Die neuen Bereiche der Android-Version
+gibt es im Quelltext hier noch nicht.
 
 ![Linux](docs/linux.png)
 
@@ -75,5 +83,5 @@ Entwickelt mit [Claude Code](https://claude.com/claude-code).
 
 ## Lizenz
 
-MIT – siehe [LICENSE](LICENSE). Mitgelieferte Bibliotheken (`libs/`: AndroidX Media3, Guava, JSch, org.json …)
+MIT – siehe [LICENSE](LICENSE). Mitgelieferte Bibliotheken (`libs/`: AndroidX Media3, Guava, JSch, org.json, Jakarta/Java Mail …)
 stehen unter ihren eigenen Lizenzen.

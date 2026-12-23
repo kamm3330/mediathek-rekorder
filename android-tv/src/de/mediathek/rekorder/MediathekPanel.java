@@ -69,7 +69,7 @@ final class MediathekPanel extends Panel {
         films = fl.films;
         fl.nearEnd = () -> { if (more && !loading) load(); };
         p.addView(fl.body, Ui.lp(a, -1, 0, 1, 0, 0, 0, 0));
-        p.addView(Ui.text(a, "OK: Speichern      ► dann OK: Abspielen      OK lang: ★ Favoriten      Zurück: zum Suchfeld      Sender-Filter: Einstellungen",
+        p.addView(Ui.text(a, "OK: Speichern      ► dann OK: Abspielen      ►►: Vollbild-Text      OK lang: ★ Favoriten      Zurück: zum Suchfeld      Sender-Filter: Einstellungen",
                 12, Ui.MUTED, false), Ui.lp(a, -1, -2, 0, 0, 5, 0, 0));
         return p;
     }

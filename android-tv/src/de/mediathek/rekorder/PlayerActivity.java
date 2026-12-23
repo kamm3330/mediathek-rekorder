@@ -49,12 +49,23 @@ import java.util.Locale;
  * wo VLC oft nicht kann. ◄ ► spulen (halten = schneller), OK Pause, ▲ Info, ▼ Menü, 0–9 Sprung, Zurück Ende.
  */
 public class PlayerActivity extends Activity {
-    private static final String URL = "url", TITLE = "title", KEY = "key";
+    private static final String URL = "url", TITLE = "title", KEY = "key", LOGO = "logo", QUEUE = "queue";
     private static final long HIDE_AFTER = 4000, SEEK_DELAY = 700;
 
-    static void start(Activity a, String url, String title, String key) {
-        a.startActivity(new Intent(a, PlayerActivity.class).putExtra(URL, url).putExtra(TITLE, title).putExtra(KEY, key));
+    /** logo: nur bei Radiosendern (Adresse oder leer), sonst null. */
+    static void start(Activity a, String url, String title, String key, String logo) {
+        a.startActivity(new Intent(a, PlayerActivity.class).putExtra(URL, url).putExtra(TITLE, title).putExtra(KEY, key).putExtra(LOGO, logo));
     }
+
+    /** Playlist aus PlayQueue.current ab ihrer Position abspielen. */
+    static void startQueue(Activity a) { a.startActivity(new Intent(a, PlayerActivity.class).putExtra(QUEUE, true)); }
+
+    /** Laufende Playlist oder null. */
+    private PlayQueue queue;
+    /** Nur Ton (für die Diashow)? */
+    private boolean audioOnly;
+    private int itemGen, failed;
+    private TextView tTitle;
 
     private final Handler h = new Handler(Looper.getMainLooper());
     private ExoPlayer player;
@@ -67,6 +78,11 @@ public class PlayerActivity extends Activity {
     /** Diashow bei reinem Ton (Radio, Podcast) aus dem Bilder-Ordner. */
     private SlideView slides;
     private boolean slidesTried;
+    /** Radio: Adresse des Sender-Logos (leer = unbekannt, null = kein Radio) und die Anzeige dazu. */
+    private String logo;
+    private LinearLayout logoBox;
+    private android.widget.ImageView logoImg;
+    private TextView tStation;
     /** Ziel während des Spulens (-1 = keins); gesprungen wird erst, wenn keine Taste mehr kommt. */
     private long seekTarget = -1;
     /** Position beim (Neu-)Start des Players; -1 = gemerkte Stelle verwenden. */
@@ -80,12 +96,18 @@ public class PlayerActivity extends Activity {
         url = getIntent().getStringExtra(URL);
         title = getIntent().getStringExtra(TITLE);
         key = getIntent().getStringExtra(KEY);
-        if (url == null) { finish(); return; }
+        logo = getIntent().getStringExtra(LOGO);
+        if (getIntent().getBooleanExtra(QUEUE, false)) {
+            queue = PlayQueue.current;
+            if (queue != null) describeItem();
+        }
+        if (url == null && queue == null) { finish(); return; }
         if (title == null) title = "";
         if (key == null) key = "";
         if (b != null) startPos = b.getLong("pos", -1);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         SleepTimer.track(this);
+        AudioService.stop(); // Ton im Hintergrund beenden
 
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(Color.BLACK);
@@ -97,6 +119,17 @@ public class PlayerActivity extends Activity {
         slides.setCaptions(false);
         slides.setVisibility(View.GONE);
         root.addView(slides, new FrameLayout.LayoutParams(-1, -1));
+        logoBox = Ui.col(this);
+        logoBox.setGravity(Gravity.CENTER);
+        logoBox.setVisibility(View.GONE);
+        logoImg = new android.widget.ImageView(this);
+        logoImg.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+        logoImg.setVisibility(View.GONE);
+        logoBox.addView(logoImg, Ui.lp(this, 420, 260, 0, 0, 0, 0, 20));
+        tStation = Ui.text(this, title.replaceFirst(" live$", ""), 34, Color.WHITE, true);
+        tStation.setGravity(Gravity.CENTER);
+        logoBox.addView(tStation);
+        root.addView(logoBox, new FrameLayout.LayoutParams(-1, -1));
 
         tSubs = Ui.text(this, "", 26, Color.WHITE, false);
         tSubs.setGravity(Gravity.CENTER);
@@ -118,8 +151,8 @@ public class PlayerActivity extends Activity {
         bar = Ui.col(this);
         bar.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP, new int[]{0xEE000000, 0x00000000}));
         bar.setPadding(Ui.dp(this, 40), Ui.dp(this, 50), Ui.dp(this, 40), Ui.dp(this, 22));
-        TextView tTitle = Ui.line(this, 22, Color.WHITE, true);
-        tTitle.setText(title);
+        tTitle = Ui.line(this, 22, Color.WHITE, true);
+        tTitle.setText(label());
         bar.addView(tTitle, Ui.lp(this, -1, -2, 0, 0, 0, 0, 8));
         LinearLayout row = Ui.row(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -133,7 +166,7 @@ public class PlayerActivity extends Activity {
         tDur = Ui.text(this, "", 17, Color.WHITE, true);
         row.addView(tDur);
         bar.addView(row);
-        bar.addView(Ui.text(this, "OK: Pause/Weiter   ◄ ►: spulen (halten = schneller)   0–9: Sprung zu 0–90 %   "
+        bar.addView(Ui.text(this, (queue != null ? "Kanal ▲▼: nächster/voriger Titel   " : "") + "OK: Pause/Weiter   ◄ ►: spulen (halten = schneller)   0–9: Sprung zu 0–90 %   "
                 + "▲: Info   ▼: Menü (Tonspur, Untertitel, Bild)   Zurück: Ende", 13, Ui.MUTED, false), Ui.lp(this, -1, -2, 0, 0, 8, 0, 0));
         root.addView(bar, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
         setContentView(root);
@@ -142,7 +175,8 @@ public class PlayerActivity extends Activity {
     @Override protected void onStart() {
         super.onStart();
         if (url != null) create();
-        if (slides.getVisibility() == View.VISIBLE) slides.resume();
+        else if (queue != null) openItem(queue.pos, startPos);
+        if (slides != null && slides.getVisibility() == View.VISIBLE) slides.resume();
     }
 
     @Override protected void onDestroy() {
@@ -154,11 +188,17 @@ public class PlayerActivity extends Activity {
     /** Nur Ton: Bilder aus dem Bilder-Ordner (mit Unterordnern) gemischt als Diashow zeigen. */
     private void startSlides() {
         slidesTried = true;
+        if (logo != null && Prefs.radioLogo(this)) { showLogo(); return; }
         int sec = Prefs.slideSeconds(this);
-        if (sec <= 0 || !Prefs.hasPics(this)) return;
+        if (sec <= 0 || !Prefs.hasPics(this)) {
+            if (logo != null) showLogo(); // ohne Diashow lieber das Logo als ein schwarzes Bild
+            return;
+        }
         Pics.all(this, Pics.root(this), new Pics.Done<List<Pics.Entry>>() {
             @Override public void ok(List<Pics.Entry> r) {
-                if (!Ui.alive(PlayerActivity.this) || r.isEmpty()) return;
+                if (!Ui.alive(PlayerActivity.this) || !audioOnly || logo != null && Prefs.radioLogo(PlayerActivity.this)) return; // inzwischen umgeschaltet
+                if (r.isEmpty()) { if (logo != null) showLogo(); return; }
+                logoBox.setVisibility(View.GONE);
                 slides.setSeconds(sec);
                 slides.setPics(r, -1);
                 slides.setVisibility(View.VISIBLE);
@@ -166,16 +206,46 @@ public class PlayerActivity extends Activity {
             }
 
             @Override public void fail(String msg) {
-                if (Ui.alive(PlayerActivity.this))
-                    Toast.makeText(PlayerActivity.this, "Diashow: " + msg, Toast.LENGTH_LONG).show();
+                if (!Ui.alive(PlayerActivity.this)) return;
+                Toast.makeText(PlayerActivity.this, "Diashow: " + msg, Toast.LENGTH_LONG).show();
+                if (logo != null) showLogo();
             }
+        });
+    }
+
+    /** Radio: Sender-Logo und Name statt Diashow. */
+    private void showLogo() {
+        slides.stop();
+        slides.setVisibility(View.GONE);
+        logoBox.setVisibility(View.VISIBLE);
+        if (!logo.isEmpty()) { loadLogo(); return; }
+        String name = title.replaceFirst(" live$", "");
+        new Thread(() -> { // noch unbekannt (z. B. DLF): suchen
+            String l = RadioPanel.logo(this, name, url);
+            if (!l.isEmpty()) h.post(() -> { if (Ui.alive(this)) { logo = l; loadLogo(); } });
+        }).start();
+    }
+
+    private void loadLogo() {
+        Img.load(logoImg, logo, 0, Img.BIG, ok -> logoImg.setVisibility(ok ? View.VISIBLE : View.GONE));
+    }
+
+    /** Menü: zwischen Diashow und Sender-Logo wechseln (wird gemerkt). */
+    private void pickBackground() {
+        Ui.choose(this, "Beim Radiohören zeigen", new String[]{"Diashow (Bilder-Ordner)", "Radio-Logo"}, Prefs.radioLogo(this) ? 1 : 0, i -> {
+            Prefs.setRadioLogo(this, i == 1);
+            if (i == 0 && (Prefs.slideSeconds(this) <= 0 || !Prefs.hasPics(this)))
+                Toast.makeText(this, Prefs.hasPics(this) ? "Die Diashow ist ausgeschaltet (Einstellungen → Diashow bei Radio/Podcast)"
+                        : "Noch kein Bilder-Ordner eingerichtet (Einstellungen → Bilder-Ordner)", Toast.LENGTH_LONG).show();
+            startSlides();
         });
     }
 
     @Override protected void onStop() {
         super.onStop();
+        itemGen++; // laufendes Ermitteln eines Titels verwerfen
         release();
-        slides.stop();
+        if (slides != null) slides.stop();
     }
 
     @Override protected void onSaveInstanceState(Bundle b) {
@@ -196,34 +266,50 @@ public class PlayerActivity extends Activity {
             pos = Prefs.resume(this, key);
             if (pos > 0) Toast.makeText(this, "Fortgesetzt bei " + time(pos) + "  ·  ▼ Menü: Von vorn", Toast.LENGTH_LONG).show();
         }
+        player = newPlayer(this);
+        player.setVideoSurfaceView(surface);
+        player.addListener(listener);
+        MediaSource src = source(url);
+        if (pos > 0) player.setMediaSource(src, pos);
+        else player.setMediaSource(src);
+        player.prepare();
+        player.setPlayWhenReady(true);
+        showBar();
+    }
+
+    /** Player mit den Einstellungen der App (auch für den Ton im Hintergrund). */
+    static ExoPlayer newPlayer(Context c) {
         // Kleinerer Puffer als üblich: Fernseher haben wenig Speicher
         DefaultLoadControl lc = new DefaultLoadControl.Builder()
                 .setBufferDurationsMs(15000, 40000, 1500, 3000)
                 .setTargetBufferBytes(48 * 1024 * 1024)
                 .setPrioritizeTimeOverSizeThresholds(false).build();
         // Ton, den der Fernseher nicht selbst kann (MP2 und AC-3 aus DVB-Aufnahmen), dekodiert FFmpeg in Software
-        DefaultRenderersFactory rf = new DefaultRenderersFactory(this).setEnableDecoderFallback(true)
+        DefaultRenderersFactory rf = new DefaultRenderersFactory(c).setEnableDecoderFallback(true)
                 .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON);
-        player = new ExoPlayer.Builder(this, rf).setLoadControl(lc)
+        ExoPlayer player = new ExoPlayer.Builder(c, rf).setLoadControl(lc)
                 .setAudioAttributes(new AudioAttributes.Builder().setUsage(C.USAGE_MEDIA)
                         .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), true).build();
         // Untertitel sind zu Beginn immer aus; einschalten über ▼ Menü → Untertitel
         player.setTrackSelectionParameters(player.getTrackSelectionParameters().buildUpon()
-                .setPreferredAudioLanguage("de").setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true).build());
-        player.setVideoSurfaceView(surface);
-        player.addListener(listener);
+                .setPreferredAudioLanguage("de")
+                // Deutsch Stereo MP2 vor AC-3 (DVB-Aufnahmen haben beides; AC-3 geht nicht an jedem Gerät/Verstärker).
+                // Nur Vorlieben: gibt es nur AC-3 oder 5.1, wird das trotzdem gespielt.
+                .setMaxAudioChannelCount(2)
+                .setPreferredAudioMimeTypes(androidx.media3.common.MimeTypes.AUDIO_MPEG_L2, androidx.media3.common.MimeTypes.AUDIO_MPEG,
+                        androidx.media3.common.MimeTypes.AUDIO_AAC)
+                .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true).build());
+        return player;
+    }
+
+    static MediaSource source(String url) {
         DefaultHttpDataSource.Factory http = new DefaultHttpDataSource.Factory()
                 .setAllowCrossProtocolRedirects(true).setConnectTimeoutMs(15000).setReadTimeoutMs(30000)
                 .setUserAgent("Mozilla/5.0 (Linux; Android) MediathekRekorder");
         MediaItem item = MediaItem.fromUri(url);
-        MediaSource src = isHls(url) ? new HlsMediaSource.Factory(http).createMediaSource(item)
+        return isHls(url) ? new HlsMediaSource.Factory(http).createMediaSource(item)
                 : new ProgressiveMediaSource.Factory(http, new DefaultExtractorsFactory().setConstantBitrateSeekingEnabled(true))
                         .createMediaSource(item);
-        if (pos > 0) player.setMediaSource(src, pos);
-        else player.setMediaSource(src);
-        player.prepare();
-        player.setPlayWhenReady(true);
-        showBar();
     }
 
     private void release() {
@@ -249,10 +335,11 @@ public class PlayerActivity extends Activity {
                 h.removeCallbacks(showLoading);
                 if (seekTarget < 0 && player != null && player.getPlayWhenReady()) tCenter.setVisibility(View.GONE);
             }
-            if (st == androidx.media3.common.Player.STATE_READY) retries = 0;
+            if (st == androidx.media3.common.Player.STATE_READY) { retries = 0; failed = 0; }
             if (st == androidx.media3.common.Player.STATE_ENDED) {
                 ended = true;
                 Prefs.setResume(PlayerActivity.this, key, 0);
+                if (queue != null && nextAfterEnd()) return;
                 finish();
                 SleepTimer.playbackEnded(PlayerActivity.this);
             }
@@ -289,6 +376,10 @@ public class PlayerActivity extends Activity {
 
         /** Ton vorhanden, aber keine Spur abspielbar -> Hinweis statt stiller Wiedergabe. */
         @Override public void onTracksChanged(Tracks t) {
+            if (!t.getGroups().isEmpty()) {
+                audioOnly = t.containsType(C.TRACK_TYPE_AUDIO) && !t.containsType(C.TRACK_TYPE_VIDEO);
+                if (!audioOnly) hideSlides(); // Playlist: nach Musik folgt ein Video
+            }
             if (!slidesTried && !t.getGroups().isEmpty() && t.containsType(C.TRACK_TYPE_AUDIO) && !t.containsType(C.TRACK_TYPE_VIDEO))
                 startSlides();
             if (noAudioWarned || !t.containsType(C.TRACK_TYPE_AUDIO) || t.isTypeSelected(C.TRACK_TYPE_AUDIO)) return;
@@ -323,6 +414,7 @@ public class PlayerActivity extends Activity {
             player.prepare();
             return;
         }
+        if (queue != null) { skipFailed(explain(e)); return; }
         if (errorShown || !Ui.alive(this)) return;
         errorShown = true;
         tCenter.setVisibility(View.GONE);
@@ -332,7 +424,7 @@ public class PlayerActivity extends Activity {
                     long pos = player != null ? player.getCurrentPosition() : 0;
                     if (pos > 60000) Prefs.setResume(this, key, pos);
                     ended = true; // Position nicht mehr überschreiben
-                    Player.vlc(this, url, title, key);
+                    Player.vlc(this, url, title, key, logo);
                     finish();
                 })
                 .setNegativeButton("Schließen", (x, w) -> finish())
@@ -340,7 +432,7 @@ public class PlayerActivity extends Activity {
         d.show();
     }
 
-    private static String explain(PlaybackException e) {
+    static String explain(PlaybackException e) {
         switch (e.errorCode) {
             case PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED:
             case PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT:
@@ -369,7 +461,7 @@ public class PlayerActivity extends Activity {
 
     // ------------------------------------------------------------------ Anzeige
 
-    private static String time(long ms) {
+    static String time(long ms) {
         long s = Math.max(0, ms) / 1000;
         return s >= 3600 ? String.format(Locale.GERMAN, "%d:%02d:%02d", s / 3600, s / 60 % 60, s % 60)
                 : String.format(Locale.GERMAN, "%d:%02d", s / 60, s % 60);
@@ -413,9 +505,16 @@ public class PlayerActivity extends Activity {
     // ------------------------------------------------------------------ Tasten
 
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
-        if (player == null) return super.dispatchKeyEvent(e);
         int k = e.getKeyCode(), rc = e.getRepeatCount();
         boolean down = e.getAction() == KeyEvent.ACTION_DOWN, first = down && rc == 0;
+        if (queue != null) { // Playlist: Titel wechseln, auch während der nächste noch lädt
+            boolean next = k == KeyEvent.KEYCODE_CHANNEL_UP || k == KeyEvent.KEYCODE_MEDIA_NEXT;
+            if (next || k == KeyEvent.KEYCODE_CHANNEL_DOWN || k == KeyEvent.KEYCODE_MEDIA_PREVIOUS) {
+                if (first) step(next ? 1 : -1);
+                return true;
+            }
+        }
+        if (player == null) return super.dispatchKeyEvent(e);
         switch (k) {
             case KeyEvent.KEYCODE_DPAD_CENTER:
             case KeyEvent.KEYCODE_ENTER:
@@ -543,6 +642,18 @@ public class PlayerActivity extends Activity {
         if (seekTarget >= 0) commitSeek();
         List<String> names = new ArrayList<>();
         List<Runnable> acts = new ArrayList<>();
+        if (queue != null) {
+            names.add("Titel wählen … (" + (queue.pos + 1) + " von " + queue.items.size() + ")");
+            acts.add(this::pickItem);
+            names.add("Nächster Titel");
+            acts.add(() -> step(1));
+            names.add("Voriger Titel");
+            acts.add(() -> step(-1));
+            names.add("Zufällige Reihenfolge: " + (Prefs.listShuffle(this) ? "an" : "aus"));
+            acts.add(() -> { Prefs.setListShuffle(this, !Prefs.listShuffle(this)); queue.setShuffle(Prefs.listShuffle(this)); });
+            names.add("Wiederholen: " + REPEAT[Prefs.listRepeat(this)] + " …");
+            acts.add(() -> Ui.choose(this, "Wiederholen", REPEAT, Prefs.listRepeat(this), i -> Prefs.setListRepeat(this, i)));
+        }
         List<Tracks.Group> audio = groups(C.TRACK_TYPE_AUDIO), text = groups(C.TRACK_TYPE_TEXT);
         if (count(audio) > 1) {
             names.add("Tonspur: " + selected(audio, "–") + " …");
@@ -551,6 +662,10 @@ public class PlayerActivity extends Activity {
         if (count(text) > 0) {
             names.add("Untertitel: " + selected(text, "aus") + " …");
             acts.add(() -> pickTrack(C.TRACK_TYPE_TEXT, text));
+        }
+        if (logo != null && slidesTried) {
+            names.add("Anzeige: " + (logoBox.getVisibility() == View.VISIBLE ? "Radio-Logo" : "Diashow") + " …");
+            acts.add(this::pickBackground);
         }
         names.add("Bild: " + (frame.zoom ? "Zoom (füllt den Schirm)" : "Einpassen (ganzes Bild)") + " – umschalten");
         acts.add(() -> frame.setZoom(!frame.zoom));
@@ -563,7 +678,7 @@ public class PlayerActivity extends Activity {
             long pos = player.getCurrentPosition();
             if (pos > 60000 && !player.isCurrentMediaItemLive()) Prefs.setResume(this, key, pos);
             ended = true;
-            Player.vlc(this, url, title, key);
+            Player.vlc(this, url, title, key, logo);
             finish();
         });
         names.add("Wiedergabe beenden");
@@ -571,6 +686,100 @@ public class PlayerActivity extends Activity {
         names.add("Schließen");
         acts.add(() -> { });
         Ui.menu(this, title, names.toArray(new String[0]), i -> acts.get(i).run());
+    }
+
+    // ------------------------------------------------------------------ Playlist
+
+    private static final String[] REPEAT = {"aus", "ganze Playlist", "dieser Titel"};
+
+    private String label() { return queue == null ? title : (queue.pos + 1) + "/" + queue.items.size() + "  " + title; }
+
+    private void describeItem() {
+        de.mediathek.rekorder.core.Playlist.Item i = queue.item();
+        title = i.title;
+        logo = i.logo.matches("(?i)https?://.*") ? i.logo : null;
+        // Stelle merken nur bei Filmen; bei Musik und Livestreams immer von vorn
+        key = de.mediathek.rekorder.core.Playlist.isVideoFile(i.location) ? title : "";
+    }
+
+    /** Titel abspielen; at: Startstelle in ms, -1 = gemerkte Stelle. */
+    private void openItem(int index, long at) {
+        final int my = ++itemGen;
+        release();
+        queue.pos = index;
+        url = null;
+        describeItem();
+        startPos = at;
+        seekTarget = -1;
+        retries = 0;
+        ended = errorShown = noAudioWarned = false;
+        tTitle.setText(label());
+        tStation.setText(title);
+        tSubs.setVisibility(View.GONE);
+        logoBox.setVisibility(View.GONE);
+        // Läuft schon eine Diashow, läuft sie beim nächsten Lied einfach weiter
+        slidesTried = slides.getVisibility() == View.VISIBLE && !(logo != null && Prefs.radioLogo(this));
+        center("Lädt …");
+        bar.setVisibility(View.VISIBLE);
+        PlayQueue q = queue;
+        new Thread(() -> {
+            String u = null, err = null;
+            try { u = PlayQueue.resolve(this, q, q.items.get(index)); } catch (Exception e) { err = de.mediathek.rekorder.core.Sftp.explain(e); }
+            final String res = u, error = err;
+            runOnUiThread(() -> {
+                if (my != itemGen || !Ui.alive(this)) return;
+                if (res == null) { skipFailed(error); return; }
+                if (res.startsWith("http://127.0.0.1:")) {
+                    try { PlayService.start(this); } catch (RuntimeException e) { skipFailed(de.mediathek.rekorder.core.Sftp.explain(e)); return; }
+                }
+                url = res;
+                create();
+            });
+        }).start();
+    }
+
+    /** Taste/Menü: nächster oder voriger Titel (am Ende wieder von vorn). */
+    private void step(int d) {
+        failed = 0;
+        openItem(queue.peek(d, true), -1);
+    }
+
+    /** Titel zu Ende; false = Playlist fertig. */
+    private boolean nextAfterEnd() {
+        int rep = Prefs.listRepeat(this), n = rep == 2 ? queue.pos : queue.peek(1, rep == 1);
+        if (n < 0) return false;
+        h.post(() -> openItem(n, rep == 2 ? 0 : -1)); // nicht mitten im Rückruf des Players freigeben
+        return true;
+    }
+
+    /** Titel nicht abspielbar: melden und weiter; nach mehreren Fehlern in Folge aufhören. */
+    private void skipFailed(String why) {
+        failed++;
+        int n = queue.peek(1, false);
+        if (failed >= 5 || n < 0) {
+            itemGen++;
+            release();
+            tCenter.setVisibility(View.GONE);
+            AlertDialog d = new AlertDialog.Builder(this).setTitle("Wiedergabe nicht möglich").setMessage(title + "\n\n" + why)
+                    .setPositiveButton("Schließen", (x, w) -> finish()).setOnCancelListener(x -> finish()).create();
+            d.show();
+            return;
+        }
+        Toast.makeText(this, "Übersprungen: " + title + "\n" + why, Toast.LENGTH_LONG).show();
+        openItem(n, -1);
+    }
+
+    private void pickItem() {
+        String[] t = new String[queue.items.size()];
+        for (int i = 0; i < t.length; i++) t[i] = (i + 1) + ".  " + queue.items.get(i).title;
+        Ui.choose(this, "Titel wählen", t, queue.pos, i -> { failed = 0; openItem(i, -1); });
+    }
+
+    private void hideSlides() {
+        slides.stop();
+        slides.setVisibility(View.GONE);
+        logoBox.setVisibility(View.GONE);
+        slidesTried = false;
     }
 
     private List<Tracks.Group> groups(int type) {

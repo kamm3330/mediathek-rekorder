@@ -15,6 +15,8 @@ final class PlayColumn {
     private final ListView list;
     private final Runnable play;
     private boolean column;
+    /** ► noch einmal, wenn der Wiedergabe-Knopf schon gewählt ist (z. B. zum Vollbild-Knopf). */
+    Runnable beyond;
 
     PlayColumn(ListView l, Runnable play) {
         list = l;
@@ -33,6 +35,7 @@ final class PlayColumn {
         if (k == KeyEvent.KEYCODE_DPAD_LEFT && !column) return false;
         if (e.getAction() == KeyEvent.ACTION_DOWN && list.getSelectedItemPosition() >= 0) {
             if (media) { if (e.getRepeatCount() == 0) play.run(); }
+            else if (k == KeyEvent.KEYCODE_DPAD_RIGHT && column && beyond != null) { if (e.getRepeatCount() == 0) beyond.run(); }
             else { column = k == KeyEvent.KEYCODE_DPAD_RIGHT; update(); }
         }
         return true;

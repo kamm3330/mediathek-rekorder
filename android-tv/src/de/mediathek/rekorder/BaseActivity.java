@@ -10,6 +10,22 @@ public class BaseActivity extends Activity {
     /** Werte, mit denen diese Seite aufgebaut wurde (ändern sie sich, wird neu aufgebaut). */
     private int builtFont;
     private String builtScheme;
+    private final Runnable audioListener = this::audioChanged;
+
+    /** Ton im Hintergrund gestartet/gestoppt. Solange er läuft, darf der Fernseher nicht in Bereitschaft gehen. */
+    protected void audioChanged() {
+        int f = android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON;
+        if (AudioService.active()) getWindow().addFlags(f);
+        else if (!keepsScreenOn()) getWindow().clearFlags(f);
+    }
+
+    /** Seite hält den Bildschirm selbst an (Diashow). */
+    protected boolean keepsScreenOn() { return false; }
+
+    @Override protected void onPause() {
+        super.onPause();
+        AudioService.unlisten(audioListener);
+    }
 
     @Override protected void attachBaseContext(Context base) {
         Configuration cfg = new Configuration(base.getResources().getConfiguration());
@@ -35,6 +51,8 @@ public class BaseActivity extends Activity {
     /** Nach Rückkehr aus den Einstellungen: geänderte Schrift/Farben übernehmen. */
     @Override protected void onResume() {
         super.onResume();
+        AudioService.listen(audioListener);
+        audioChanged();
         if (!Prefs.scheme(this).equals(builtScheme) || Prefs.fontPercent(this) != builtFont) recreate();
     }
 }

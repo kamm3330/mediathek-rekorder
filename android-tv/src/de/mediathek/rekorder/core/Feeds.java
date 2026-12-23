@@ -233,7 +233,7 @@ public final class Feeds {
         return c == null ? "" : c.getTextContent();
     }
 
-    static long date(String s) {
+    public static long date(String s) {
         s = s == null ? "" : s.trim();
         if (s.isEmpty()) return 0;
         String[] fmts = {"EEE, dd MMM yyyy HH:mm:ss Z", "EEE, dd MMM yyyy HH:mm Z", "dd MMM yyyy HH:mm:ss Z", "EEE, dd MMM yyyy HH:mm:ss zzz",

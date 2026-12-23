@@ -23,6 +23,7 @@ final class HistoryPanel extends Panel {
 
     @Override protected View create() {
         LinearLayout p = Ui.col(a);
+        p.setClipChildren(true); // letzte Zeile nicht über den Hinweis unten zeichnen
         list = new ListView(a);
         list.setId(View.generateViewId());
         list.setNextFocusRightId(list.getId());
@@ -47,8 +48,13 @@ final class HistoryPanel extends Panel {
             if (own && i == 0) clear();
             else a.openSearch(items.get(i));
         });
+        list.setOnItemLongClickListener((l, v, i, id) -> {
+            if (own && i == 0) clear();
+            else askRemove(i);
+            return true;
+        });
         p.addView(list, Ui.lp(a, -1, 0, 1, 0, 0, 0, 0));
-        p.addView(Ui.text(a, "OK: in der Mediathek suchen      Gespeichert als Suchverlauf.txt im Aufnahme-Ordner", 12, Ui.MUTED, false),
+        p.addView(Ui.text(a, "OK: in der Mediathek suchen      OK lang: Eintrag löschen      Gespeichert als Suchverlauf.txt im Aufnahme-Ordner", 12, Ui.MUTED, false),
                 Ui.lp(a, -1, -2, 0, 0, 5, 0, 0));
         return p;
     }
@@ -67,6 +73,16 @@ final class HistoryPanel extends Panel {
         int n = Prefs.ownHistory(a).size();
         status(n + (n == 1 ? " eigene Suche" : " eigene Suchen") + " · dazu Vorschläge");
         if (own && list.getSelectedItemPosition() <= 0) list.setSelection(1);
+    }
+
+    private void askRemove(int i) {
+        if (i < 0 || i >= items.size()) return;
+        String q = items.get(i);
+        Ui.confirm(a, "Eintrag löschen?", "„" + q + "“", "Löschen", () -> {
+            Prefs.removeHistory(a, q);
+            reload();
+            list.setSelection(Math.max(0, Math.min(i, items.size() - 1)));
+        });
     }
 
     private void clear() {

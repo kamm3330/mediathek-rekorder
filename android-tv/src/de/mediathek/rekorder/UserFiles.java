@@ -54,8 +54,42 @@ final class UserFiles {
         return r;
     }
 
+    /** Vorhandene Datei aus dem Aufnahme-Ordner lesen (nichts anlegen); mit Kopie auf dem Gerät als Ersatz. */
+    static String readExisting(Context c, String name) throws Exception {
+        File copy = new File(c.getFilesDir(), "datei_" + Integer.toHexString(name.hashCode()));
+        try (Store s = Prefs.store(c).open(); InputStream in = s.read(name, 0)) {
+            byte[] b = Http.readAll(in, 8 * 1024 * 1024);
+            try (OutputStream o = new java.io.FileOutputStream(copy)) { o.write(b); }
+            return new String(b, StandardCharsets.UTF_8);
+        } catch (Exception e) {
+            if (!copy.isFile()) throw e;
+            try (InputStream in = new java.io.FileInputStream(copy)) {
+                return new String(Http.readAll(in, 8 * 1024 * 1024), StandardCharsets.UTF_8);
+            }
+        }
+    }
+
     static String defaults(String name) {
         switch (name) {
+            case WebPanel.FILE:
+                return "# Webseiten für „WEB“ – Mediathek Rekorder\n"
+                        + "# Eine Zeile pro Seite:  Name=Adresse\n"
+                        + "# Optional mit eigenem Symbol (PNG/JPG):  Name=Adresse | Symbol-Adresse\n"
+                        + "# OK öffnet die Seite im Browser des Geräts.\n\n"
+                        + "Tagesschau=https://www.tagesschau.de/\n"
+                        + "heise online=https://www.heise.de/\n"
+                        + "Wikipedia=https://de.wikipedia.org/\n"
+                        + "ARD Mediathek=https://www.ardmediathek.de/\n"
+                        + "ZDF=https://www.zdf.de/\n";
+            case CalendarPanel.FILE:
+                return "# Weitere Kalender für „Kalender“ – Mediathek Rekorder\n"
+                        + "# Eine Zeile pro Kalender (iCalendar/.ics):  Name=Adresse  oder  Name=Datei.ics\n"
+                        + "# Dateien (z. B. der Müllkalender der Gemeinde) einfach in diesen Ordner kopieren.\n"
+                        + "# Optional mit Farbe:  Name=Adresse | orange\n"
+                        + "# Farben: rot, orange, gelb, grün, türkis, blau, lila, rosa, braun, grau oder #RRGGBB\n"
+                        + "# Beispiele (ohne # am Zeilenanfang verwenden):\n"
+                        + "# Mülltonnen=muell.ics | orange\n"
+                        + "# Familie=https://beispiel.de/kalender.ics | grün\n";
             case Feeds.RADIO_FILE:
                 return "# Radiosender für „Radio“ – Mediathek Rekorder\n"
                         + "# Eine Zeile pro Sender:  Name=Stream-Adresse\n"

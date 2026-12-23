@@ -73,10 +73,65 @@ final class Prefs {
 
     static boolean hasPics(Context c) { return configPics(c).isComplete(); }
 
+    // ------------------------------------------------------------------ Playlist-Ordner (Menü „Playlist“)
+
+    static SftpConfig configLists(Context c) { return drive(c, "d4_"); }
+
+    static void saveLists(Context c, SftpConfig s) { saveDrive(c, "d4_", s); }
+
+    static void removeLists(Context c) { removeDrive(c, "d4_"); }
+
+    static boolean hasLists(Context c) { return configLists(c).isComplete(); }
+
+    static boolean listShuffle(Context c) { return sp(c).getBoolean("listShuffle", false); }
+
+    static void setListShuffle(Context c, boolean on) { sp(c).edit().putBoolean("listShuffle", on).apply(); }
+
+    /** 0 = aus, 1 = ganze Playlist, 2 = dieser Titel. */
+    static int listRepeat(Context c) { return sp(c).getInt("listRepeat", 0); }
+
+    static void setListRepeat(Context c, int r) { sp(c).edit().putInt("listRepeat", r).apply(); }
+
     /** Diashow-Wechsel in Sekunden; 0 = keine Diashow bei Radio/Podcast. */
     static int slideSeconds(Context c) { return sp(c).getInt("slideSec", 10); }
 
+    /** Radio: Sender-Logo statt Diashow zeigen. */
+    static boolean radioLogo(Context c) { return sp(c).getBoolean("radioLogo", false); }
+
+    static void setRadioLogo(Context c, boolean on) { sp(c).edit().putBoolean("radioLogo", on).apply(); }
+
     static void setSlideSeconds(Context c, int s) { sp(c).edit().putInt("slideSec", s).apply(); }
+
+    // ------------------------------------------------------------------ Dokumente (Menü „PDF“): zwei Ordner
+
+    /** n = 1 oder 2. */
+    static SftpConfig configDocs(Context c, int n) { return drive(c, n == 2 ? "d6_" : "d5_"); }
+
+    static void saveDocs(Context c, int n, SftpConfig s) { saveDrive(c, n == 2 ? "d6_" : "d5_", s); }
+
+    static void removeDocs(Context c, int n) { removeDrive(c, n == 2 ? "d6_" : "d5_"); }
+
+    static boolean hasDocs(Context c, int n) { return configDocs(c, n).isComplete(); }
+
+    // ------------------------------------------------------------------ Wetter (Menü „Wetter“): vier Bild-Adressen
+
+    static final String[] WEATHER_DEFAULTS = {
+            "https://www.dwd.de/DWD/wetter/wv_allg/deutschland/bilder/vhs_hes_morgenfrueh.jpg",
+            "https://www.dwd.de/DWD/wetter/wv_allg/deutschland/bilder/vhs_hes_uebermorgenfrueh.jpg",
+            "https://www.dwd.de/DWD/wetter/wv_allg/deutschland/bilder/vhs_hes_uebermorgenspaet.jpg",
+            "https://www.wettergefahren.de/DWD/wetter/radar/Radarfilm_WEB_DL.gif"};
+
+    static String[] weather(Context c) {
+        String[] r = new String[4];
+        for (int i = 0; i < 4; i++) r[i] = sp(c).getString("weather" + i, WEATHER_DEFAULTS[i]).trim();
+        return r;
+    }
+
+    static void setWeather(Context c, String[] urls) {
+        SharedPreferences.Editor e = sp(c).edit();
+        for (int i = 0; i < 4; i++) e.putString("weather" + i, urls[i] == null ? "" : urls[i].trim());
+        e.apply();
+    }
 
     private static SftpConfig drive(Context c, String k) {
         SharedPreferences p = sp(c);
@@ -194,6 +249,82 @@ final class Prefs {
     static void saveE2(Context c, String host, String user, String pass, int port) {
         sp(c).edit().putString("e2Host", host).putString("e2User", user).putString("e2Pass", encrypt(pass)).putInt("e2Port", port).apply();
         applyE2(c);
+    }
+
+    /** Instapaper: persönlicher Zugangsschlüssel (verschlüsselt gespeichert). */
+    static String instapaper(Context c) { return decrypt(sp(c).getString("instapaper", "")); }
+
+    static void saveInstapaper(Context c, String token) { sp(c).edit().putString("instapaper", encrypt(token)).apply(); }
+
+    /** YouTube-API-Schlüssel (verschlüsselt gespeichert). */
+    static String youtube(Context c) { return decrypt(sp(c).getString("youtubeKey", "")); }
+
+    static void saveYoutube(Context c, String key) { sp(c).edit().putString("youtubeKey", encrypt(key)).apply(); }
+
+    // ------------------------------------------------------------------ E-Mail
+
+    static de.mediathek.rekorder.core.MailBox.Config mail(Context c) {
+        SharedPreferences p = sp(c);
+        de.mediathek.rekorder.core.MailBox.Config m = new de.mediathek.rekorder.core.MailBox.Config();
+        m.user = p.getString("mailUser", "");
+        m.host = p.getString("mailHost", "");
+        m.port = p.getInt("mailPort", 993);
+        m.startTls = p.getBoolean("mailStartTls", false);
+        m.pass = decrypt(p.getString("mailPass", ""));
+        return m;
+    }
+
+    static void saveMail(Context c, de.mediathek.rekorder.core.MailBox.Config m) {
+        sp(c).edit().putString("mailUser", m.user).putString("mailHost", m.host).putInt("mailPort", m.port)
+                .putBoolean("mailStartTls", m.startTls).putString("mailPass", encrypt(m.pass)).apply();
+    }
+
+    /** Postfach samt PIN vergessen. */
+    static void removeMail(Context c) {
+        sp(c).edit().remove("mailUser").remove("mailHost").remove("mailPort").remove("mailStartTls").remove("mailPass")
+                .remove("mailPin").remove("mailPinBad").remove("mailPinWait").apply();
+    }
+
+    static boolean hasPin(Context c) { return !sp(c).getString("mailPin", "").isEmpty(); }
+
+    /** Die PIN wird nur als gesalzener Prüfwert gespeichert, zusätzlich mit dem Geräteschlüssel verschlüsselt. */
+    static void savePin(Context c, String pin) {
+        byte[] salt = new byte[16];
+        new SecureRandom().nextBytes(salt);
+        String s = Base64.encodeToString(salt, Base64.NO_WRAP);
+        sp(c).edit().putString("mailPin", encrypt(s + ":" + pinHash(pin, salt))).remove("mailPinBad").remove("mailPinWait").apply();
+    }
+
+    private static String pinHash(String pin, byte[] salt) {
+        try {
+            return Base64.encodeToString(javax.crypto.SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
+                    .generateSecret(new javax.crypto.spec.PBEKeySpec(pin.toCharArray(), salt, 20000, 256)).getEncoded(), Base64.NO_WRAP);
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** Sekunden, bis nach zu vielen falschen PINs wieder eine Eingabe möglich ist (0 = sofort). */
+    static long pinWait(Context c) {
+        long w = sp(c).getLong("mailPinWait", 0) - System.currentTimeMillis();
+        return w <= 0 ? 0 : Math.min(w / 1000 + 1, 3600);
+    }
+
+    /** PIN prüfen; ab der 5. falschen Eingabe in Folge Wartezeit (1, 2, 4 … höchstens 60 Minuten). */
+    static boolean checkPin(Context c, String pin) {
+        if (pinWait(c) > 0) return false;
+        String[] p = decrypt(sp(c).getString("mailPin", "")).split(":");
+        boolean ok = p.length == 2 && java.security.MessageDigest.isEqual(pinHash(pin, Base64.decode(p[0], Base64.NO_WRAP))
+                .getBytes(StandardCharsets.UTF_8), p[1].getBytes(StandardCharsets.UTF_8));
+        if (ok) {
+            sp(c).edit().remove("mailPinBad").remove("mailPinWait").apply();
+        } else {
+            int bad = sp(c).getInt("mailPinBad", 0) + 1;
+            SharedPreferences.Editor e = sp(c).edit().putInt("mailPinBad", bad);
+            if (bad >= 5) e.putLong("mailPinWait", System.currentTimeMillis() + Math.min(60, 1L << Math.min(6, bad - 5)) * 60_000);
+            e.apply();
+        }
+        return ok;
     }
 
     /** Gespeicherte Werte an die Enigma2-Schnittstelle geben. */
@@ -324,8 +455,21 @@ final class Prefs {
 
     static List<String> history(Context c) {
         List<String> r = ownHistory(c);
-        for (String d : DEFAULTS) if (!r.contains(d)) r.add(d);
+        java.util.Set<String> hidden = sp(c).getStringSet("historyHidden", java.util.Collections.emptySet());
+        for (String d : DEFAULTS) if (!r.contains(d) && !hidden.contains(d)) r.add(d);
         return r;
+    }
+
+    /** Einen Eintrag löschen: eigene Suche vergessen, Vorschlag künftig ausblenden. */
+    static void removeHistory(Context c, String q) {
+        List<String> own = ownHistory(c);
+        boolean mine = own.removeIf(x -> x.equalsIgnoreCase(q));
+        java.util.Set<String> hidden = new java.util.HashSet<>(sp(c).getStringSet("historyHidden", java.util.Collections.emptySet()));
+        for (String d : DEFAULTS) if (d.equalsIgnoreCase(q)) hidden.add(d);
+        sp(c).edit().putStringSet("historyHidden", hidden).apply();
+        if (!mine) return;
+        setHistory(c, own);
+        TxtSync.changed(c, TxtSync.HISTORY);
     }
 
     static void addHistory(Context c, String q) {

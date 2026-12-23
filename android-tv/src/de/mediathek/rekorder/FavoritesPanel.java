@@ -27,7 +27,7 @@ final class FavoritesPanel extends Panel {
         fl = new FilmList(a, 2f);
         fl.onLong = this::askRemove;
         p.addView(fl.body, Ui.lp(a, -1, 0, 1, 0, 0, 0, 0));
-        p.addView(Ui.text(a, "OK: Speichern      ► dann OK: Abspielen      OK lang: aus den Favoriten entfernen", 12, Ui.MUTED, false),
+        p.addView(Ui.text(a, "OK: Speichern      ► dann OK: Abspielen      ►►: Vollbild-Text      OK lang: aus den Favoriten entfernen", 12, Ui.MUTED, false),
                 Ui.lp(a, -1, -2, 0, 0, 5, 0, 0));
         return p;
     }

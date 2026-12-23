@@ -33,6 +33,8 @@ public final class Node {
     public final String url;
     /** Zwischenspeicher der geladenen Einträge (nur Ordner). */
     public List<Node> children;
+    /** Ordner beim Zurückkehren neu laden (Inhalt kann sich geändert haben, z. B. Gemerktes). */
+    public boolean fresh;
     /** Zuletzt gewählte Zeile in diesem Ordner. */
     public int selected = -1;
     /** Diese Zeile beim ersten Öffnen der Liste vorwählen (z. B. laufende Sendung im EPG). */
@@ -47,6 +49,27 @@ public final class Node {
     public Task task;
     public String confirm;
     public boolean reload;
+    /** Ausführliche Infos, erst beim Anwählen geladen (HBV: Sendungsdetails, Wiki: Artikel); Ergebnis {Text, Bild oder null}. */
+    public More more;
+    public String moreText, moreImage;
+    /** Video: schon ermittelte Streams (beim Laden der Details), damit OK nicht noch einmal abfragt. */
+    public Film film;
+
+    /** Videos/Audios zu diesem Eintrag, die im rechten Bereich laufen können (Tagesschau, YouTube); evtl. erst nach „more“ bekannt. */
+    public final List<Media> media = new java.util.ArrayList<>();
+
+    /** Abspielbares zu einem Eintrag: Stream-Adresse (Film zum Speichern/Merken) oder YouTube-Kennung. */
+    public static final class Media {
+        public final String title, url, youtube;
+        public final boolean audio, live;
+        public final Film film;
+
+        public Media(String title, String url, String youtube, boolean audio, boolean live, Film film) {
+            this.title = title; this.url = url; this.youtube = youtube; this.audio = audio; this.live = live; this.film = film;
+        }
+    }
+
+    public interface More { String[] load() throws Exception; }
 
     public Node img(String url) {
         image = url == null || url.trim().isEmpty() ? null : url.trim();

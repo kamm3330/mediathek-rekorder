@@ -33,16 +33,28 @@ import de.mediathek.rekorder.mdk.Mdk;
 public class HomeActivity extends BaseActivity {
     static final String SECTION = "section";
     static final int TV = 0, LIVE = 1, MEDIATHEK = 2, HBV = 3, EPG = 4, HISTORY = 5, FAV = 6, VIDEO1 = 7, VIDEO2 = 8,
-            RADIO = 9, PODCAST = 10, RSS = 11, PICTURES = 12, OFFTIMER = 13, HELP = 14;
+            RADIO = 9, PODCAST = 10, RSS = 11, PICTURES = 12, OFFTIMER = 13, HELP = 14, DLF = 15, INSTAPAPER = 16, PLAYLIST = 17, GAMES = 18, NOTE = 19, APPS = 20,
+            PDF = 21, CHART = 22, WEATHER = 23, WIKI = 24, DLNA = 25, NEWS = 26, CALENDAR = 27, YOUTUBE = 28, MAIL = 29, WEB = 30;
+    /** Reihenfolge in der Leiste (die Nummern selbst bleiben gleich, weil der letzte Bereich gemerkt wird). */
+    private static final int[] ORDER = {TV, LIVE, HISTORY, MEDIATHEK, FAV, EPG, HBV, DLNA, VIDEO1, VIDEO2, PLAYLIST, RADIO, DLF, PODCAST, RSS,
+            INSTAPAPER, NOTE, PDF, PICTURES, GAMES, OFFTIMER, HELP, CHART, WEATHER, WIKI, NEWS, CALENDAR, YOUTUBE, MAIL, WEB, APPS};
     private static final String[] LABELS = {"TV", "Live-TV", "Mediathek", "HBV", "EPG", "Verlauf", "Favoriten", "Video1", "Video2",
-            "Radio", "Podcast", "RSS-Feed", "Bilder", "Off-Timer", "Hilfe"};
+            "Radio", "Podcast", "RSS-Feed", "Bilder", "Off-Timer", "Hilfe", "DLF", "Instapaper", "Playlist", "Spiele", "Note", "Apps",
+            "PDF", "Chart", "Wetter", "Wiki", "DLNA", "Tagesschau", "Kalender", "YouTube", "E-Mail", "WEB"};
     private static final int[] ICONS = {R.drawable.ic_tv, R.drawable.ic_live, R.drawable.ic_mediathek, R.drawable.ic_hbv,
             R.drawable.ic_epg, R.drawable.ic_history, R.drawable.ic_fav, R.drawable.ic_video1, R.drawable.ic_video2,
-            R.drawable.ic_radio, R.drawable.ic_podcast, R.drawable.ic_rss, R.drawable.ic_pictures, R.drawable.ic_offtimer, R.drawable.ic_help};
+            R.drawable.ic_radio, R.drawable.ic_podcast, R.drawable.ic_rss, R.drawable.ic_pictures, R.drawable.ic_offtimer, R.drawable.ic_help, R.drawable.ic_dlf, R.drawable.ic_instapaper,
+            R.drawable.ic_playlist, R.drawable.ic_games, R.drawable.ic_note, R.drawable.ic_apps,
+            R.drawable.ic_pdf, R.drawable.ic_chart, R.drawable.ic_weather, R.drawable.ic_wiki, R.drawable.ic_dlna,
+            R.drawable.ic_tagesschau, R.drawable.ic_calendar, R.drawable.ic_youtube, R.drawable.ic_mail, R.drawable.ic_web};
 
     private final Panel[] panels = new Panel[LABELS.length];
     private final View[] items = new View[LABELS.length];
-    private LinearLayout sidebar;
+    private LinearLayout sidebar, icons;
+    private View lens;
+    /** Ton im Hintergrund: ■ neben der Uhr und der Titel davor. */
+    private View stop;
+    private TextView playing;
     private FrameLayout content;
     private TextView headTitle, headStatus, clock;
     private int cur = -1;
@@ -81,6 +93,13 @@ public class HomeActivity extends BaseActivity {
         headStatus.setGravity(Gravity.END);
         headStatus.setEllipsize(TextUtils.TruncateAt.START);
         head.addView(headStatus, Ui.lp(this, 0, -2, 1, 0, 0, 16, 0));
+        playing = Ui.line(this, 13, Ui.ACCENT, false);
+        playing.setMaxWidth(Ui.dp(this, 460)); // Sender und laufendes Lied
+        playing.setVisibility(View.GONE);
+        head.addView(playing, Ui.lp(this, -2, -2, 0, 0, 0, 4, 0));
+        stop = iconButton(R.drawable.ic_stop, "Wiedergabe stoppen", AudioService::stop);
+        stop.setVisibility(View.INVISIBLE); // Platz bleibt frei, damit nichts springt
+        head.addView(stop, Ui.lp(this, 32, 32, 0, 0, 0, 10, 0));
         clock = Ui.text(this, "", 26, Ui.TEXT, false);
         clock.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
         clock.setIncludeFontPadding(false);
@@ -141,18 +160,22 @@ public class HomeActivity extends BaseActivity {
         brand.addView(name, Ui.lp(this, 0, -2, 1, 0, 0, 6, 0));
         sidebar.addView(brand, Ui.lp(this, -1, -2, 0, 0, 0, 0, 10));
 
-        LinearLayout icons = Ui.row(this);
+        icons = Ui.row(this);
         icons.setGravity(Gravity.CENTER);
         icons.addView(iconButton(R.drawable.ic_power, "Beenden", this::finish));
         icons.addView(iconButton(R.drawable.ic_settings, "Einstellungen", () -> startActivity(new Intent(this, ConfigActivity.class))));
-        icons.addView(iconButton(R.drawable.ic_search, "Suchen", () -> {
-            select(MEDIATHEK);
-            ((MediathekPanel) panels[MEDIATHEK]).focusQuery();
-        }));
+        lens = iconButton(R.drawable.ic_search, "Suchen", this::openLens);
+        lens.setOnFocusChangeListener((v, f) -> { // schon beim Anwählen die Mediathek zeigen (wie bei den Menüpunkten)
+            if (pendingSelect != null) ui.removeCallbacks(pendingSelect);
+            if (!f) return;
+            pendingSelect = () -> select(MEDIATHEK);
+            ui.postDelayed(pendingSelect, 300);
+        });
+        icons.addView(lens);
         sidebar.addView(icons, Ui.lp(this, -1, -2, 0, 0, 0, 0, 10));
 
         LinearLayout list = Ui.col(this);
-        for (int i = 0; i < LABELS.length; i++) {
+        for (int i : ORDER) {
             items[i] = menuItem(i);
             list.addView(items[i], Ui.lp(this, -1, -2, 0, 0, 0, 0, 1));
         }
@@ -162,6 +185,12 @@ public class HomeActivity extends BaseActivity {
         sv.addView(list);
         sidebar.addView(sv, Ui.lp(this, -1, 0, 1, 0, 0, 0, 0));
         return sidebar;
+    }
+
+    /** Lupe: in die Mediathek, direkt ins Suchfeld. */
+    private void openLens() {
+        select(MEDIATHEK);
+        ((MediathekPanel) panels[MEDIATHEK]).focusQuery();
     }
 
     private View iconButton(int res, String desc, Runnable r) {
@@ -218,6 +247,16 @@ public class HomeActivity extends BaseActivity {
         return r;
     }
 
+    private InlinePlayer inline;
+
+    /** Player für Videos im rechten Bereich (Tagesschau, YouTube). */
+    InlinePlayer inline() {
+        if (inline == null) inline = new InlinePlayer(this);
+        return inline;
+    }
+
+    @Override protected boolean keepsScreenOn() { return inline != null && inline.active(); }
+
     private Panel panel(int i) {
         if (panels[i] != null) return panels[i];
         Panel p;
@@ -230,6 +269,17 @@ public class HomeActivity extends BaseActivity {
                         + "Kanal ▲▼: seitenweise", Mdk::hbv);
                 n.images = true;
                 n.imagesFromPrefs = true;
+                n.details = true; // ausführliche Sendungsdaten beim Anwählen
+                n.listWeight = 1.15f; // Info rechts etwas breiter für den längeren Text
+                p = n;
+                break;
+            }
+            case DLNA: {
+                NodePanel[] self = new NodePanel[1];
+                NodePanel n = self[0] = new NodePanel(this, "DLNA", "OK: öffnen / Video: Abspielen oder Speichern / Bild: Vollbild      Zurück: eine Ebene höher      "
+                        + "Kanal ▲▼: seitenweise", () -> de.mediathek.rekorder.mdk.Node.folder("DLNA", "", () -> dlnaRoot(self)));
+                n.images = true;
+                n.listImages = true;
                 p = n;
                 break;
             }
@@ -244,7 +294,32 @@ public class HomeActivity extends BaseActivity {
             case VIDEO1: p = new VideoPanel(this, false); break;
             case VIDEO2: p = new VideoPanel(this, true); break;
             case RADIO: p = new RadioPanel(this); break;
+            case PLAYLIST: p = new PlaylistPanel(this); break;
+            case NOTE: p = new NotePanel(this); break;
+            case APPS: p = new AppsPanel(this); break;
+            case PDF: p = new DocPanel(this); break;
+            case CHART: p = new ChartPanel(this); break;
+            case WEATHER: p = new WeatherPanel(this); break;
+            case WIKI: p = new WikiPanel(this); break;
+            case NEWS: p = new TagesschauPanel(this); break;
+            case CALENDAR: p = new CalendarPanel(this); break;
+            case YOUTUBE: p = new YoutubePanel(this); break;
+            case MAIL: p = new MailPanel(this); break;
+            case WEB: p = new WebPanel(this); break;
+            case GAMES: p = new GamesPanel(this); break;
             case PICTURES: p = new PicturesPanel(this); break;
+            case INSTAPAPER: {
+                NodePanel[] self = new NodePanel[1];
+                self[0] = new NodePanel(this, "Instapaper", "OK: öffnen      ►: Text scrollen (▲▼, Kanal ▲▼ seitenweise)      Zurück: eine Ebene höher      "
+                        + "A− / A+: Schriftgröße", () -> InstapaperAccess.root(this, self));
+                self[0].images = true;
+                self[0].reader = true;
+                self[0].listImages = true;
+                self[0].wideInfo = true;
+                p = self[0];
+                break;
+            }
+            case DLF: p = new DlfPanel(this); break;
             case OFFTIMER: p = new OffTimerPanel(this); break;
             case HELP: {
                 NodePanel n = new NodePanel(this, "Hilfe", "▲▼: Thema wählen      ►: in den Text, ▲▼ scrollen      A− / A+: Schriftgröße",
@@ -256,7 +331,7 @@ public class HomeActivity extends BaseActivity {
             }
             case PODCAST: {
                 NodePanel[] self = new NodePanel[1];
-                self[0] = new NodePanel(this, "Podcast", "OK: öffnen / Folge: Abhören oder Speichern      Zurück: eine Ebene höher      "
+                self[0] = new NodePanel(this, "Podcast", "OK: öffnen / Folge: Anhören oder Speichern      Zurück: eine Ebene höher      "
                         + "Liste: Podcasts.opml im Aufnahme-Ordner", () -> Feeds2.podcastRoot(this, () -> self[0].restart()));
                 self[0].images = true;
                 self[0].wideInfo = true;
@@ -277,6 +352,32 @@ public class HomeActivity extends BaseActivity {
         }
         panels[i] = p;
         return p;
+    }
+
+    /** DLNA-Geräte suchen; Android filtert Multicast ohne MulticastLock (WLAN). */
+    private java.util.List<de.mediathek.rekorder.mdk.Node> dlnaRoot(NodePanel[] self) throws Exception {
+        de.mediathek.rekorder.mdk.Dlna.images = (titles, urls, start) -> runOnUiThread(() -> ZoomFull.show(this, "DLNA", new ZoomFull.Pager() {
+            @Override public int count() { return urls.size(); }
+            @Override public android.graphics.drawable.Drawable render(int page, int w) throws Exception { return AnimImg.fetch(getResources(), urls.get(page), w); }
+            @Override public boolean rerender() { return false; }
+        }, start));
+        android.net.wifi.WifiManager wm = (android.net.wifi.WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE);
+        android.net.wifi.WifiManager.MulticastLock lock = null;
+        try {
+            if (wm != null) {
+                lock = wm.createMulticastLock("dlna");
+                lock.setReferenceCounted(false);
+                lock.acquire();
+            }
+        } catch (Exception ignored) { lock = null; }
+        try {
+            java.util.List<de.mediathek.rekorder.mdk.Node> l = new java.util.ArrayList<>(de.mediathek.rekorder.mdk.Dlna.root());
+            l.add(de.mediathek.rekorder.mdk.Node.action("⟳ Neu suchen", "Noch einmal im Netz nach DLNA-Geräten suchen (dauert ca. 3 Sekunden).",
+                    () -> { self[0].restart(); return false; }));
+            return l;
+        } finally {
+            if (lock != null) lock.release();
+        }
     }
 
     /** Bereich rechts anzeigen. */
@@ -323,6 +424,22 @@ public class HomeActivity extends BaseActivity {
         ((MediathekPanel) panels[MEDIATHEK]).search(q);
     }
 
+    @Override protected void audioChanged() {
+        super.audioChanged();
+        boolean on = AudioService.active();
+        if (!on && stop.hasFocus()) panels[cur].focus();
+        stop.setVisibility(on ? View.VISIBLE : View.INVISIBLE);
+        playing.setVisibility(on ? View.VISIBLE : View.GONE);
+        String song = on ? AudioService.song() : "";
+        playing.setText(on ? "♪ " + AudioService.title() + (song.isEmpty() ? "" : "  ·  " + song) : "");
+    }
+
+    @Override protected void onDestroy() {
+        if (inline != null) inline.stop();
+        if (isFinishing()) AudioService.stop();
+        super.onDestroy();
+    }
+
     /** Off-Timer: Restzeit in der Leiste. */
     private void showSleep() {
         long left = SleepTimer.remaining(this);
@@ -361,11 +478,21 @@ public class HomeActivity extends BaseActivity {
     // ------------------------------------------------------------------ Tasten
 
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
+        if (inline != null && inline.full()) return inline.key(e) || super.dispatchKeyEvent(e);
         if (super.dispatchKeyEvent(e)) return true;
         if (e.getAction() != KeyEvent.ACTION_DOWN) return false;
         View f = focused();
         int k = e.getKeyCode();
         if (f == null) return false;
+        if (f == stop) { // ■: ▼ ◄ zurück in den Bereich
+            if (k == KeyEvent.KEYCODE_DPAD_DOWN || k == KeyEvent.KEYCODE_DPAD_LEFT) panels[cur].focus();
+            return k >= KeyEvent.KEYCODE_DPAD_UP && k <= KeyEvent.KEYCODE_DPAD_RIGHT;
+        }
+        if (AudioService.active() && (k == KeyEvent.KEYCODE_DPAD_LEFT && isIn(f, sidebar) && (!isIn(f, icons) || icons.indexOfChild(f) == 0)
+                || k == KeyEvent.KEYCODE_DPAD_UP && isIn(f, icons))) {
+            stop.requestFocus(); // Abkürzung: ◄ aus der Leiste zum ■
+            return true;
+        }
         if (k == KeyEvent.KEYCODE_DPAD_LEFT && isIn(f, content)) {
             View next = FocusFinder.getInstance().findNextFocus(content, f, View.FOCUS_LEFT);
             if (next == null || next == f) {
@@ -375,7 +502,15 @@ public class HomeActivity extends BaseActivity {
         } else if ((k == KeyEvent.KEYCODE_DPAD_UP || k == KeyEvent.KEYCODE_DPAD_DOWN) && isIn(f, content)) {
             // ▲▼ am Rand des Bereichs nicht in die Leiste springen lassen
             View next = FocusFinder.getInstance().findNextFocus(content, f, k == KeyEvent.KEYCODE_DPAD_UP ? View.FOCUS_UP : View.FOCUS_DOWN);
-            if (next == null) return true;
+            if (next == null && k == KeyEvent.KEYCODE_DPAD_UP && AudioService.active()) stop.requestFocus(); // oben hinaus: ■
+            else if (next != null && next != f) next.requestFocus(k == KeyEvent.KEYCODE_DPAD_UP ? View.FOCUS_UP : View.FOCUS_DOWN);
+            return true;
+        } else if (k == KeyEvent.KEYCODE_DPAD_RIGHT && f == lens) {
+            openLens();
+            return true;
+        } else if (k == KeyEvent.KEYCODE_DPAD_RIGHT && isIn(f, icons)) {
+            icons.getChildAt(icons.indexOfChild(f) + 1).requestFocus(); // Ein/Aus → Zahnrad → Lupe
+            return true;
         } else if (k == KeyEvent.KEYCODE_DPAD_RIGHT && isIn(f, sidebar)) {
             if (pendingSelect != null) {
                 ui.removeCallbacks(pendingSelect);
@@ -388,6 +523,10 @@ public class HomeActivity extends BaseActivity {
     }
 
     @Override public boolean onKeyDown(int k, KeyEvent e) {
+        if (k == KeyEvent.KEYCODE_MEDIA_STOP && AudioService.active()) {
+            AudioService.stop();
+            return true;
+        }
         if (k == KeyEvent.KEYCODE_MENU && !(current() instanceof TvPanel)) {
             startActivity(new Intent(this, ConfigActivity.class));
             return true;
@@ -406,6 +545,10 @@ public class HomeActivity extends BaseActivity {
     }
 
     @Override public void onBackPressed() {
+        if (stop.hasFocus()) {
+            panels[cur].focus();
+            return;
+        }
         if (inContent()) {
             if (current().back()) return;
             items[cur].requestFocus();

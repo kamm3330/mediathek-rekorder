@@ -15,6 +15,65 @@ Netzlaufwerk weiter. Auf dem Fernseher wird nichts zwischengespeichert (nur ein 
   gleichen Namens (96×96) hineinlegen
 - Aufnahmen: oben laufende Aufnahmen, darunter die 150 neuesten .mp4/.ts aus dem Zielordner, OK = Abspielen
 
+## Neu in 3.3.1
+- **YouTube › Meine Abos**: neueste Videos aller abonnierten Kanäle; über den eigenen Kanal (Abos öffentlich) oder `Abos.csv` aus dem Google-Export.
+- **Tagesschau**: Text und Bild springen beim Blättern nicht mehr.
+
+## Neu in 3.3
+- **Tagesschau**: Kacheln (Startseite, Nachrichten, Sendungen, Ressorts, Regional, Suche), Liste 1/3, Text und Video 2/3 (`mdk/Tagesschau`, API `api2u`).
+- **Kalender**: Woche/Monat/Jahr mit Feiertagen je Bundesland (`CalendarView`, `core/Ical`), weitere Kalender über `Kalender.txt` (.ics).
+- **YouTube**: YouTube Data API v3 mit eigenem Schlüssel (Einstellungen), Wiedergabe im offiziellen eingebetteten Player (`mdk/Youtube`, `InlinePlayer`).
+- **E-Mail**: neueste 50 E-Mails per IMAP, nur lesen (`core/MailBox`), PIN-Abfrage bei jedem Öffnen (`PinPad`, `MailPanel`).
+- **WEB**: Links aus `web.txt` als Kacheln mit Seitensymbol (`core/Favicon`), OK öffnet den Browser des Geräts.
+- **Chart**: Zeiträume 1T und 1W neu, 3J entfernt.
+
+## Neu in 3.0
+- **PDF** (Menü links): Dokumente aus zwei SFTP-Ordnern (Einstellungen „PDF-Ordner 1/2“, Auswahl oben rechts). Liste 1/3, Dokument 2/3.
+  PDF über `PdfRenderer` mit Zoom (− / +) und Vollbild (`ZoomFull`: OK = Zoom, ▲▼◄► bewegen/blättern); Word/Excel/PowerPoint/OpenOffice
+  als Text (`core/OfficeText`, ohne Bibliothek). Die Datei liegt nur während der Anzeige im Zwischenspeicher der App.
+- **Chart**: eigener Kurs-Chart (`ChartView`) mit Zeitraum 1M–3J, Cursor (◄►), Hoch/Tief, Vollbild. Daten: Yahoo-Finance-Chartdaten
+  (`core/Quotes`): DAX, MDAX, Euro Stoxx 50, Heizöl (HO=F in €/100 l), Brent, WTI, Erdgas, Gold, Silber, Platin, Kupfer, EUR/USD;
+  Rohstoffe mit dem EUR/USD-Kurs je Zeitpunkt in Euro umgerechnet.
+- **PDF-Liste**: neuestes Dokument zuerst; Suchfeld oben ruft `pdfgrep` per SSH auf dem Server auf (Treffer mit Seite, OK öffnet dort).
+- **Wetter**: vier Bilder untereinander auf volle Breite, animierte GIFs laufen (`AnimImg`, ImageDecoder ab Android 9); Adressen in den Einstellungen.
+- **Wiki**: Suchfeld, Treffer 1/3, Artikel 2/3 mit Vollbild (de.wikipedia.org, MediaWiki-API).
+- **Radio** läuft im Hintergrund wie DLF/Podcast (OK lang: im Player).
+- **HBV**: beim Anwählen eines Videos werden Sendung, Sender, Sendezeit, Dauer, Qualität und ausführliche Beschreibung nachgeladen.
+- **Apps** steht jetzt ganz unten in der Leiste.
+
+## Neu in 2.9
+- **Apps** (Menü links): alle startbaren Android-Apps des Geräts als Kacheln, OK startet sie (`AppsPanel`).
+
+## Neu in 2.8
+- **Ton im Hintergrund** (DLF, Podcasts, gemerkte Folgen): `AudioService` spielt weiter, während die App bedient wird; ■ neben der Uhr stoppt
+  (◄ aus der Leiste oder ▲ am oberen Rand des Bereichs). Der Vollbild-Player bleibt über „Im Player öffnen“ erreichbar.
+- **Note** (Menü links): großes Textfeld, speichert sich selbst (`NotePanel`, `note.txt` im privaten App-Speicher).
+
+## Neu in 2.7
+- **Spiele** (Menü links): Solitär, Dame, Mühle, Scrabble, Sudoku, Reversi, Yacht, 2048 (`GameActivity`, `*View.java`; Regeln und Computergegner
+  ohne Android-Abhängigkeit in `game/`). Wortliste: https://github.com/enz/german-wordlist (CC0), umgewandelt mit `tools/mkwords.py`
+  nach `assets/woerter.bin`; Kachelbilder: `tools/mkgames.py`.
+
+## Neu in 2.6
+- **Playlist** (Menü links): Playlisten (m3u, m3u8, pls, xspf, asx, wpl) aus einem SFTP-Ordner, Liste 1/3, Inhalt 2/3; Wiedergabe als
+  Warteschlange mit nächster/voriger Titel, Zufall, Wiederholen (`core/Playlist.java`, `PlaylistPanel`, `PlayQueue`).
+
+## Neu in 2.5
+- **Text im Vollbild** (`FullText.java`): Knopf neben A−/A+ bzw. in der Info-Spalte von Mediathek/Favoriten; weiß auf schwarz, alles scrollbar.
+- **Radio**: Anzeige beim Hören wählbar – Diashow oder Radio-Logo (Knopf „Anzeige“ oder ▼ Menü im Player).
+
+## Neu in 2.4
+- **Instapaper** (Menü links): gespeicherte Artikel über die offizielle API v2 (`mdk/Instapaper.java`), Anmeldung mit persönlichem
+  Zugangsschlüssel (instapaper.com/developers/applications → „Generate access token“), verschlüsselt auf dem TV gespeichert.
+- **Leiste** neu sortiert (`HomeActivity.ORDER`), Ein/Aus → Zahnrad → **Lupe** mit ► erreichbar; Lupe öffnet die Mediathek.
+- **Verlauf**: OK lang löscht einen Eintrag (Vorschläge werden ausgeblendet). **Hilfe → Über**: Autor, Datum, Technik.
+
+## Neu in 2.3
+- **DLF** (Menü links, ganz unten): Deutschlandfunk, Kultur und Nova wie in der Dlf-App – Magazin, Radio (live, Programmplan mit
+  Audios), Podcasts, Themen, Nachrichten, Suche, Mein DLF. `mdk/Dlf.java` (reines Java) liest die JSON-Daten der Webseiten
+  (`script.js-client-queries`), die RSS-/Podcast-Feeds und `/api/partials/…` (Suche, Audios einer Sendung); `DlfPanel` ist die Oberfläche.
+- **OK lang auf ein Audio** (DLF, Podcast): direkt in die Favoriten/Merkliste; gemerkte Audios haben in der Liste ein ★.
+
 ## Neu in 2.2
 - **Hilfe** (Menü links): alle Bereiche, Tasten, Optionen und Dateien (Themen links, Text rechts, A−/A+).
 - **Podcast → Favoriten**: im Menü einer Folge „☆ In Favoriten speichern“ (Adresse und Text landen in der Merkliste).

@@ -52,6 +52,13 @@ abstract class GameView extends View {
     abstract boolean over();
     abstract String rules();
     boolean back() { return false; }
+    /** Echtzeitspiele: Taste gedrückt (repeat > 0 = gehalten) bzw. losgelassen; true = verarbeitet. */
+    boolean press(int k, int repeat) { return false; }
+    boolean release(int k) { return false; }
+    /** App oder Spiel wird verlassen. */
+    void leave() { }
+    /** Darf OK nach dem Ende schon ein neues Spiel beginnen? Verhindert Versehen beim Dauerfeuer. */
+    boolean ready() { return true; }
     /** Nach Laden, neuem Spiel oder Rücknahme: z. B. Computer ziehen lassen. */
     void begun() { }
     void extras(List<String> t, List<Runnable> r) { }

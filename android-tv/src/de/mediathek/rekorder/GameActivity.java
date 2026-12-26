@@ -11,8 +11,8 @@ import java.util.List;
 
 /** Ein Spiel im Vollbild. Zurück öffnet das Spielmenü; der Spielstand wird nach jedem Zug gespeichert. */
 public class GameActivity extends BaseActivity {
-    static final String[] IDS = {"solitaer", "dame", "muehle", "scrabble", "sudoku", "reversi", "yacht", "2048"};
-    static final String[] NAMES = {"Solitär", "Dame", "Mühle", "Scrabble", "Sudoku", "Reversi", "Yacht", "2048"};
+    static final String[] IDS = {"solitaer", "dame", "muehle", "scrabble", "sudoku", "reversi", "yacht", "2048", "tetris", "blockout", "pacman", "asteroids", "invaders"};
+    static final String[] NAMES = {"Solitär", "Dame", "Mühle", "Scrabble", "Sudoku", "Reversi", "Yacht", "2048", "Tetris", "BlockOut", "Pac-Man", "Asteroids", "Space Invaders"};
     static final String[] LEVELS = {"leicht", "mittel", "schwer"};
     private GameView g;
 
@@ -29,12 +29,24 @@ public class GameActivity extends BaseActivity {
             case 4: g = new SudokuView(this); break;
             case 6: g = new YachtView(this); break;
             case 7: g = new SlideGameView(this); break;
+            case 8: g = new TetrisView(this); break;
+            case 9: g = new BlockOutView(this); break;
+            case 10: g = new PacmanView(this); break;
+            case 11: g = new AsteroidsView(this); break;
+            case 12: g = new InvadersView(this); break;
             default: g = new BoardView(this, i);
         }
         setContentView(g);
         g.start();
         g.requestFocus();
     }
+
+    @Override protected void onPause() {
+        if (g != null) g.leave();
+        super.onPause();
+    }
+
+    @Override public boolean onKeyUp(int k, KeyEvent e) { return g.release(k) || super.onKeyUp(k, e); }
 
     @Override protected void onDestroy() {
         super.onDestroy();
@@ -47,10 +59,11 @@ public class GameActivity extends BaseActivity {
             return true;
         }
         if (k == KeyEvent.KEYCODE_MENU || k == KeyEvent.KEYCODE_INFO) { menu(false); return true; }
+        if (!g.over() && g.press(k, e.getRepeatCount())) return true;
         boolean ok = k == KeyEvent.KEYCODE_DPAD_CENTER || k == KeyEvent.KEYCODE_ENTER || k == KeyEvent.KEYCODE_NUMPAD_ENTER;
         if (ok) {
             if (e.getRepeatCount() > 0) return true;
-            if (g.over()) g.newGame(); else g.key(KeyEvent.KEYCODE_DPAD_CENTER);
+            if (g.over()) { if (g.ready()) g.newGame(); } else g.key(KeyEvent.KEYCODE_DPAD_CENTER);
             g.invalidate();
             return true;
         }

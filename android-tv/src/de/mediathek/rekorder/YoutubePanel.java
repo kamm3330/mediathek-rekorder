@@ -80,7 +80,7 @@ final class YoutubePanel extends TilesPanel {
 
     private static final String ME = "youtubeMe", ME_NAME = "youtubeMeName", CSV = "Abos.csv";
 
-    /** Abos über den eigenen Kanal (öffentlich) oder aus Abos.csv im Aufnahme-Ordner (Google-Export). */
+    /** Abos über den eigenen Kanal (öffentlich) oder aus Abos.csv im Ordner config (Google-Export). */
     private Node subscriptions() {
         Node f = Node.folder("Meine Abos", "", () -> {
             List<Node> r = new ArrayList<>();
@@ -105,7 +105,7 @@ final class YoutubePanel extends TilesPanel {
             r.add(Node.action(me.isEmpty() ? "Mein YouTube-Kanal …" : "Anderer Kanal …", (me.isEmpty() ? "" : "Eingetragen: " + Prefs.sp(a).getString(ME_NAME, me) + "\n\n")
                     + "Den eigenen Kanal eintragen, z. B. @name. Er steht bei YouTube unter dem Profilbild › „Mein Kanal“.\n\n"
                     + "Die Abos müssen dafür öffentlich sein: youtube.com/account_privacy › „Alle meine Abos geheim halten“ ausschalten.\n\n"
-                    + "Ohne Freigabe geht es mit der Datei Abos.csv (takeout.google.com › YouTube › Abos) im Aufnahme-Ordner.", () -> {
+                    + "Ohne Freigabe geht es mit der Datei Abos.csv (takeout.google.com › YouTube › Abos) im Ordner config.", () -> {
                 askMe();
                 return false;
             }));

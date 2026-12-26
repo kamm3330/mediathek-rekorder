@@ -9,7 +9,7 @@ import java.util.List;
 final class Help {
     private Help() {}
 
-    private static final String AUTHOR = "kamm3330", BUILT = "23. Dezember 2026";
+    private static final String AUTHOR = "kamm3330", BUILT = "26. Dezember 2026";
 
     private static final String[][] TOPICS = {
             {"Bedienung allgemein",
@@ -46,13 +46,20 @@ final class Help {
             {"HBV",
                     "Die Mediatheken von ARD, ZDF, ARTE und 3sat als Menüs (Rubriken, Sendungen A–Z, Neu …), mit Vorschaubildern.\n\n"
                             + "Video wählen → Abspielen oder Speichern. Bilder laden lässt sich ausschalten: Einstellungen → „HBV: Bilder“."},
+            {"KINO",
+                    "Kinostarts in Deutschland, die neuesten oben. Links die Liste (1/3), rechts Bild, Beschreibung, FSK, Besetzung und Trailer (2/3).\n\n"
+                            + "• OK: Trailer rechts abspielen; noch einmal OK: Vollbild; Zurück: Ende\n• OK lang: alle Trailer, Untertitel an/aus, in der YouTube-App öffnen\n"
+                            + "• „Demnächst im Kino …“ (oben) und „Ältere Kinostarts …“ (unten)\n\n"
+                            + "Deutsche Trailer stehen zuerst; gibt es keinen, kommt der englische.\n\n"
+                            + "Nötig ist ein eigener, kostenloser API-Schlüssel (themoviedb.org/settings/api): direkt unter KINO oder in den Einstellungen → „TMDb-Schlüssel (KINO)“.\n\n"
+                            + de.mediathek.rekorder.mdk.Tmdb.NOTICE},
             {"EPG",
                     "Fernsehprogramm (tvtoday) aller Sender und Tage. Bei laufenden oder kommenden Sendungen: Live ansehen oder "
                             + "„● Aufnehmen“ – dann wird am Enigma2-Receiver ein Timer gesetzt (mit Vor- und Nachlauf)."},
             {"Verlauf und Favoriten",
                     "Verlauf: die letzten Suchbegriffe. OK wechselt in die Mediathek und sucht erneut, OK lang löscht den Eintrag.\n\n"
                             + "Favoriten: die Merkliste – gemerkte Filme aus der Mediathek und gespeicherte Podcast-Folgen "
-                            + "(Adresse und Text). OK: Details/Abspielen. Die Merkliste liegt als Merkliste.txt im Aufnahme-Ordner "
+                            + "(Adresse und Text). OK: Details/Abspielen. Die Merkliste liegt als Merkliste.txt im Ordner config "
                             + "und wird mit anderen Geräten abgeglichen."},
             {"Video1 und Video2",
                     "Video1: die eigenen Aufnahmen auf dem Netzlaufwerk (laufende Aufnahmen mit Fortschritt; Abspielen, Löschen). "
@@ -68,13 +75,13 @@ final class Help {
                             + "Im Player: Kanal ▲ nächster, Kanal ▼ voriger Titel. ▼ Menü: Titel wählen, zufällige Reihenfolge, Wiederholen. "
                             + "Nicht abspielbare Titel werden übersprungen. Bei Musik läuft die Diashow. Playlisten spielt immer der eigene Player."},
             {"Radio",
-                    "Radiosender als Kacheln mit Logo. Die Liste ist die Datei Radio.txt im Aufnahme-Ordner:\n\n"
+                    "Radiosender als Kacheln mit Logo. Die Liste ist die Datei Radio.txt im Ordner config:\n\n"
                             + "    Name=URL\n    Name=URL | Logo-URL\n\n"
                             + "Ohne Logo-Angabe sucht die App das Logo bei radio-browser.info. „↻ Neu laden“ liest die Datei neu.\n"
                             + "Beim Hören zeigt der Fernseher wahlweise eine Diashow aus dem Bilder-Ordner oder das Radio-Logo: Knopf „Anzeige“ unten rechts "
                             + "oder während der Wiedergabe ▼ Menü → „Anzeige“. Die Wahl wird gemerkt."},
             {"Podcast",
-                    "Podcasts aus der Datei Podcasts.opml im Aufnahme-Ordner (Standard-OPML, z. B. aus einer Podcast-App exportiert).\n\n"
+                    "Podcasts aus der Datei Podcasts.opml im Ordner config (Standard-OPML, z. B. aus einer Podcast-App exportiert).\n\n"
                             + "Podcast wählen → Folgen (Liste 1/3, Beschreibung 2/3). OK auf eine Folge:\n"
                             + "• Anhören – läuft im Hintergrund, mit Fortsetzen (siehe „Im Hintergrund hören“)\n• Im Player öffnen – mit Spulen\n• Speichern auf das Netzlaufwerk\n• ☆ In Favoriten speichern\n\n"
                             + "Im Player kann dazu eine Diashow aus dem Bilder-Ordner laufen."},
@@ -100,10 +107,17 @@ final class Help {
                             + "Die Stelle wird gemerkt; „Anhören“ macht dort weiter. Auch eine andere Wiedergabe (Film, Live-TV, Radio …), der Off-Timer, "
                             + "das Beenden der App und das Ausschalten des Fernsehers stoppen den Ton. Solange er läuft, geht der Bildschirm nicht von selbst aus."},
             {"Note",
-                    "Ein großes Textfeld für Notizen. OK öffnet die Tastatur, Zurück schließt sie.\n\n"
-                            + "Der Text wird beim Schreiben automatisch auf dem Fernseher gespeichert."},
+                    "Links die Notizen, rechts ein weißes Blatt wie in einer Textverarbeitung. OK auf eine Notiz: schreiben. Zurück: Tastatur schließen, dann zurück zur Liste.\n\n"
+                            + "Leiste oben (▲ aus Blatt oder Liste): Neue Notiz, Rückgängig, Wiederholen, Fett, Kursiv, Unterstrichen, Durchgestrichen, Schriftgröße, Schriftfarbe, "
+                            + "Ausrichtung, Aufzählung, Nummerierung, Markieren, Drucken, Einfügen, Löschen. Der Name des gewählten Symbols steht oben neben der Uhr.\n\n"
+                            + "Vorhandenen Text formatieren: Cursor an die Stelle setzen, „Text markieren“ (Wort, Zeile, bis zum Ende, alles), dann das Symbol wählen. "
+                            + "Ohne Markierung gilt die Formatierung für das, was danach geschrieben wird.\n\n"
+                            + "Das Blatt ist DIN A4: Rand, Schrift und Seitenumbrüche (gestrichelte Linie) entsprechen dem Druck.\n\n"
+                            + "Einfügen: in einem anderen Bereich „Drucken“ → „In die Zwischenablage drucken“ wählen, dann hier das Symbol „Einfügen“. Der Druck kommt als Text oder als Bild der "
+                            + "DIN-A4-Seiten in die Notiz (höchstens 20 Seiten). Bei PDF-Dokumenten geht es nur als Bild. Auch kopierter Text aus anderen Apps lässt sich einfügen.\n\n"
+                            + "Der Name einer Notiz ist ihre erste Zeile. Gespeichert wird automatisch auf diesem Gerät; „Alles speichern“ in den Einstellungen sichert die Notizen mit."},
             {"RSS-Feed",
-                    "Nachrichten aus der Datei RSS.txt im Aufnahme-Ordner (Zeilen FeedName=URL).\n\n"
+                    "Nachrichten aus der Datei RSS.txt im Ordner config (Zeilen FeedName=URL).\n\n"
                             + "• Oben links „Feed ▾“: anderen Feed wählen (wird gemerkt) oder RSS.txt neu laden\n"
                             + "• Links die Artikel (1/3), rechts Bild, Text und Links (2/3)\n"
                             + "• ►: in den Text, ▲▼ scrollen, Kanal ▲▼ seitenweise, ◄ zurück\n"
@@ -158,11 +172,75 @@ final class Help {
                             + "• Sortierung der Treffer\n• HBV/EPG: URLs prüfen\n• Enigma2-Receiver (TV)\n"
                             + "• Mediathek-Sender: alle oder ein Sender\n"
                             + "• Farbschema: KODI Estuary (Standard, Midnight, Charcoal, Concrete, Teal, Green, Chartreuse, Gold, "
-                            + "Orange, Brown, Maroon, Pink, Rose, Violet) oder Klassisch\n"
+                            + "Orange, Brown, Maroon, Pink, Rose, Violet), Klassisch oder Eigenes: sechs Farben selbst wählen (Farbfelder, Regler, Hex-Wert)\n"
                             + "• Schrift − / Schriftgröße / Schrift +: Größe der ganzen App (OK auf die Mitte = 90 %)\n"
                             + "• HBV: Bilder laden / nicht laden\n• RSS-Schrift\n"
                             + "• Bilder-Ordner (Diashow)\n• Diashow bei Radio/Podcast\n• Playlist-Ordner\n"
-                            + "• E-Mail-Konto und PIN\n• YouTube-API-Schlüssel"},
+                            + "• E-Mail-Konto und PIN\n• YouTube-API-Schlüssel\n• TMDb-Schlüssel (KINO)\n• Standort (SKY, CAR, MAPS)\n• Drucker\n"
+                            + "• Alles speichern / Alles laden"},
+            {"Alles speichern und laden",
+                    "Einstellungen → „Alles speichern (Datei)“ schreibt die Datei Einstellungen_<Gerät>_<Datum>.json in den Ordner config. Dafür wird ein Passwort (mindestens 8 Zeichen) festgelegt; "
+                            + "der ganze Inhalt ist damit verschlüsselt. Ohne dieses Passwort ist die Datei verloren.\n\n"
+                            + "Enthalten sind: alle Einstellungen, Zugangsdaten und Passwörter, API-Schlüssel (YouTube, TMDb, Thunderforest, Instapaper), E-Mail-Konto und PIN, "
+                            + "eigene Farben, eigene Charts, Notizen mit Bildern, Spielstände, Suchverlauf, Favoriten, Abspielstellen und alle Dateien aus dem Ordner config "
+                            + "(Radio.txt, RSS.txt, Podcasts.opml, web.txt, Kalender.txt, .ics …). Es bleibt nichts außerhalb dieser einen Datei; nur Aufnahmen, Bilder und PDFs vom Netzlaufwerk gehören nicht dazu.\n\n"
+                            + "Laden: auf einem neuen Gerät zuerst das Netzlaufwerk eintragen und speichern, dann „Alles laden (Datei)“, Datei wählen und das Passwort eingeben. "
+                            + "Danach startet die App neu. Dateien aus älteren Versionen lassen sich weiter laden.\n\n"
+                            + "Die Listen kommen beim Laden zurück in den Ordner config. Steht dort schon eine andere Fassung, bleibt sie als „Name.alt“ erhalten."},
+            {"PDF und Drucken",
+                    "Dokumente aus zwei Ordnern auf dem Server (Einstellungen → „PDF-Ordner“): PDF, Word, Excel, PowerPoint, OpenOffice und Text.\n\n"
+                            + "„Drucken“ (links neben −) druckt das geöffnete Dokument auf einem Drucker im Netz (IPP, AirPrint, CUPS). Beim ersten Mal wird der Drucker gesucht "
+                            + "und gemerkt; ändern unter „Anderer Drucker …“ oder in den Einstellungen.\n\n"
+                            + "Einstellbar: alle Seiten, nur die angezeigte oder von–bis, Exemplare, doppelseitig, schwarzweiß (je nach Drucker). "
+                            + "Word, Excel usw. werden als einfacher Text gedruckt. Der Drucker muss PDF direkt annehmen.\n\n"
+                            + "In die Zwischenablage drucken: statt auf Papier; in Note mit „Einfügen“ als Text oder Bild (DIN A4) einsetzen. Das geht auch ohne Drucker.\n\n"
+                            + "Screenshot: im Dialog „Drucken“ den Eintrag „Screenshot drucken“ wählen. Der Dialog schließt, nach 2 Sekunden wird der Bildschirm aufgenommen und gedruckt.\n\n"
+                            + "Einen Knopf „Drucken“ gibt es auch in BOOK, Wiki, DICT, MATH, MAPS, Instapaper und Kalender. Gedruckt wird der angezeigte Text mit Bild, "
+                            + "in MATH Zeichnung, Werte und Erklärung, in MAPS die Karte (mit Route auch die Wegbeschreibung), im Kalender die Ansicht und die Termine."},
+            {"SKY (Sternenhimmel)",
+                    "Der Sternenhimmel über dem eigenen Standort, live: Sterne, Sternbilder, Milchstraße, Sonne, Mond (mit Phase) und Planeten.\n\n"
+                            + "• ◄ ► drehen, ▲▼ höher/tiefer, Kanal ▲▼ Zoom\n• OK: Angaben zum Objekt in der Bildmitte (kleines Kreuz)\n"
+                            + "• Zurück: Auswahl aufheben, dann zu den Knöpfen, dann zur Leiste\n\n"
+                            + "Knöpfe: Standort (Ortssuche oder Koordinaten), − 1 Std / Jetzt / + 1 Std, Ganzer Himmel / Horizont, Sternbilder an/aus, Suchen, Vollbild.\n\n"
+                            + "Ganzer Himmel: Norden ist oben, Osten links – wie beim Blick nach oben. Am Tag ist der Himmel nur abgedunkelt blau, die Sterne bleiben sichtbar.\n\n"
+                            + "Die Karte rechnet die App selbst (Bahnelemente vom JPL), auch ohne Internet. Bei Sonne, Mond und Planeten kommen genaue Werte von JPL Horizons (NASA) dazu; "
+                            + "übertragen wird dafür nur der auf 0,1° gerundete Standort. Ortssuche: open-meteo.com. "
+                            + "Sterndaten: d3-celestial, (c) 2015 Olaf Frohn, BSD-Lizenz."},
+            {"EARTH (Sonnensystem in 3D)",
+                    "Sonne, Planeten, Zwergplaneten, die wichtigsten Monde, Ringe, Asteroiden- und Kuipergürtel in 3D.\n\n"
+                            + "• ◄ ► ▲▼ Kamera drehen, Kanal ▲▼ Zoom\n• OK: nächster Körper; Auswahl auch über den ersten Knopf\n• Zurück: ganzes System, dann Knöpfe, dann Leiste\n\n"
+                            + "Knöpfe: Auswahl, Pause, Tempo (live bis 1 Jahr je Sekunde, auch rückwärts), Abstände gestaucht/echt, Namen, Vollbild.\n\n"
+                            + "Die Planeten stehen dort, wo sie zur angezeigten Zeit wirklich sind (Bahnelemente vom JPL, 1800 bis 2100). Größen sind immer stark vergrößert. "
+                            + "Die Monde laufen vereinfacht auf Kreisbahnen mit echter Umlaufzeit; nur der Erdmond steht ungefähr richtig.\n\n"
+                            + "Oberflächen: Solar System Scope (solarsystemscope.com/textures), Lizenz CC BY 4.0, verkleinert; nach Daten der NASA."},
+            {"MATH (Mathematik)",
+                    "Algebra, Geometrie, Funktionen, Mechanik und Elektrizität zum Ausprobieren: links das Thema, rechts Zeichnung, Werte, Rechenweg und Erklärung.\n\n"
+                            + "• OK oder ► auf einem Thema: zu den Werten\n• ▲▼ Wert wählen, ◄ ► verstellen (halten: schneller), OK: Zahl eingeben\n• Kanal ▲▼: Text blättern, Zurück: Themen\n\n"
+                            + "„Eigene Funktion f(x)“ zeichnet einen selbst eingegebenen Term mit Nullstellen und Wertetabelle.\n\n"
+                            + "„Formeln (PDF)“ öffnet die Formelsammlung Mathematik bzw. Physik von Klemens Fersch (fersch.de) auf der passenden Seite. Sie wird von dort geladen "
+                            + "(nur für den privaten Gebrauch). Erklärungen und Rechnungen in der App sind eigene; die Gliederung folgt der Formelsammlung."},
+            {"DICT (Wörterbuch)",
+                    "Wörter nachschlagen bei Wiktionary: Bedeutung, Aussprache, Herkunft, Beispiele, Übersetzungen.\n\n"
+                            + "Oben das Wort eingeben; mit dem Knopf daneben zwischen deutschem Wörterbuch, englischem oder beiden wählen. "
+                            + "OK auf einem Eintrag: Vollbild.\n\nInhalte: Wiktionary, Lizenz CC BY-SA 4.0."},
+            {"CAR (Autobahn)",
+                    "Sperrungen, Warnungen und Baustellen auf den Autobahnen, nach Entfernung vom Standort sortiert, mit Karte.\n\n"
+                            + "• Liste: ▲▼ zeigt die Stelle auf der Karte, OK Einzelheiten, ► zur Karte\n• Karte: ◄ ► ▲▼ verschieben, Kanal ▲▼ Zoom, OK nächste Meldung zur Bildmitte\n\n"
+                            + "Knöpfe: Standort, Gebiet (Umkreis 25–200 km, ganz Deutschland, eine Autobahn), Auswahl, neu laden (⟳).\n\n"
+                            + "Rot: Sperrung, violett: Warnung, orange: Baustelle, blasser: erst geplant. Entfernungen sind Luftlinie.\n\n"
+                            + "Quelle: Autobahn GmbH des Bundes (verkehr.autobahn.de), ohne Gewähr. Staus meldet diese Schnittstelle nicht vollständig."},
+            {"MAPS (Karte)",
+                    "Karte mit vier Kartenarten: CyclOSM (Vorgabe), Standard, Radfahrerkarte, Verkehrskarte.\n\n• ◄ ► ▲▼ verschieben, Kanal ▲▼ Zoom\n• OK: Adresse in der Bildmitte\n• „Suchen“: Ort oder Adresse\n• erster Knopf: Standort anzeigen, ändern oder die Bildmitte übernehmen\n\n"
+                            + "„Route“: Start und Ziel (Adresse, Standort, Kartenmitte oder gefundener Ort), Auto, Fahrrad oder zu Fuß; danach dort auch die Wegbeschreibung. "
+                            + "Die Fahrzeit rechnet ohne Verkehrslage. Start und Ziel werden dafür an routing.openstreetmap.de (FOSSGIS e. V.) übertragen.\n\n"
+                            + "Antwortet CyclOSM oder die Verkehrskarte nicht, füllt die Standardkarte die Lücken.\n\n"
+                            + "Radfahrerkarte und Verkehrskarte wie auf openstreetmap.org (Thunderforest) brauchen einen eigenen kostenlosen Schlüssel, einzugeben über den Knopf der Kartenart. "
+                            + "Ohne ihn: Standardkarte mit Radrouten von waymarkedtrails.org bzw. ÖPNV-Karte von memomaps.de.\n\n"
+                            + "Der Standort gilt gemeinsam für Wetter, SKY, CAR und MAPS.\n\n© OpenStreetMap-Mitwirkende (openstreetmap.org/copyright, ODbL). Suche: Nominatim. Es werden nur die sichtbaren Kartenteile geladen und 7 Tage zwischengespeichert."},
+            {"BOOK (Bücher)",
+                    "Bücher von projekt-gutenberg.org zum Lesen: links Titel, Autoren und Kapitel (1/3), rechts der Text (2/3).\n\n"
+                            + "• Meistgelesen, Titel A–Z, Autoren A–Z oder oben suchen\n• OK auf ein Buch: Kapitel; OK auf ein Kapitel: Vollbild\n"
+                            + "• Im Vollbild am Ende noch einmal ▼: nächstes Kapitel\n• „▶ …“: die zuletzt gelesenen Bücher, weiter beim letzten Kapitel\n\n" + de.mediathek.rekorder.mdk.Gutenberg.TERMS},
             {"Tagesschau",
                     "Meldungen, Videos und Sendungen von tagesschau.de. Kachel wählen, dann links die Liste (1/3), rechts Bild, Text und Video (2/3).\n\n"
                             + "• OK: Video rechts abspielen; noch einmal OK: Vollbild; Zurück: Ende\n"
@@ -175,51 +253,79 @@ final class Help {
                             + "• Steuerkreuz: Tag wählen (rechts stehen die Termine)\n• OK: Jahr › Monat › Woche › Tag im Vollbild\n"
                             + "• ▲ oben hinaus: Knöpfe – ‹ › blättern, Heute, Woche/Monat/Jahr\n"
                             + "• „Kalender ▾“: Kalender ein-/ausblenden, Bundesland für die Feiertage, neu laden\n\n"
-                            + "Weitere Kalender (z. B. Mülltonnen): Datei Kalender.txt im Aufnahme-Ordner, Zeilen\n\n"
+                            + "Weitere Kalender (z. B. Mülltonnen): Datei Kalender.txt im Ordner config, Zeilen\n\n"
                             + "    Mülltonnen=muell.ics | orange\n    Familie=https://…/kalender.ics | grün\n\n"
-                            + "Die .ics-Datei gibt es oft bei der Stadt oder dem Entsorger; in den Aufnahme-Ordner kopieren oder die Adresse eintragen."},
+                            + "Die .ics-Datei gibt es oft bei der Stadt oder dem Entsorger; in den Ordner config kopieren oder die Adresse eintragen."},
             {"YouTube",
                     "Meine Abos, beliebte Videos nach Rubriken, Suche, gemerkte Kanäle und Videos.\n\n"
                             + "Meine Abos: den eigenen Kanal (@name) eintragen. YouTube gibt Abos nur heraus, wenn sie öffentlich sind "
-                            + "(youtube.com/account_privacy). Sonst die Datei Abos.csv aus dem Google-Export (takeout.google.com) in den Aufnahme-Ordner kopieren.\n\n"
+                            + "(youtube.com/account_privacy). Sonst die Datei Abos.csv aus dem Google-Export (takeout.google.com) in den Ordner config kopieren.\n\n"
                             + "• OK: Video rechts abspielen; noch einmal OK: Vollbild; Zurück: Ende\n"
-                            + "• OK lang: Video merken, Kanal öffnen, in der YouTube-App öffnen\n"
+                            + "• OK lang: Video merken, Kanal öffnen, Untertitel an/aus, in der YouTube-App öffnen\n• Untertitel sind ausgeschaltet; die Einstellung gilt für alle Videos\n"
                             + "• Kanal merken: im Kanal oben „☆ Kanal merken“\n\n"
                             + "Nötig ist ein eigener API-Schlüssel (console.cloud.google.com, „YouTube Data API v3“): Einstellungen → „YouTube-API-Schlüssel“. "
                             + "Er hat ein Tageskontingent; Suchen verbraucht viel davon, die Rubriken kaum etwas."},
             {"E-Mail",
-                    "Die neuesten 50 E-Mails des Posteingangs, nur zum Lesen: nichts wird verändert, gelöscht oder als gelesen markiert. "
+                    "Die neuesten 50 E-Mails des Posteingangs. Beim Lesen wird nichts verändert oder als gelesen markiert. "
                             + "Anhänge werden nur aufgezählt, Bilder aus dem Internet nicht geladen. ● = ungelesen.\n\n"
+                            + "Löschen: OK lang auf eine E-Mail oder der Knopf „Löschen“ oben, dann bestätigen. Die E-Mail kommt beim Anbieter in den Papierkorb.\n\n"
                             + "Einrichten: Einstellungen → „E-Mail-Konto einrichten“ (IMAP). Danach wird eine vierstellige PIN (Ziffern 1–9) festgelegt.\n\n"
                             + "Die PIN wird bei jedem Öffnen abgefragt; beim Verlassen des Bereichs oder der App ist sofort wieder gesperrt. "
                             + "Nach 5 falschen Eingaben gibt es eine Wartezeit. PIN ändern: Einstellungen → „E-Mail: PIN ändern“. "
                             + "PIN vergessen: Konto und PIN werden entfernt, danach neu einrichten."},
             {"WEB",
-                    "Links aus der Datei web.txt im Aufnahme-Ordner als Kacheln mit dem Symbol der Webseite:\n\n"
+                    "Links aus der Datei web.txt im Ordner config als Kacheln mit dem Symbol der Webseite:\n\n"
                             + "    Tagesschau=https://www.tagesschau.de/\n    Name=Adresse | Symbol-Adresse\n\n"
-                            + "OK öffnet die Seite im Browser des Geräts (z. B. ReelBrowser). Sind mehrere installiert: Knopf „Browser“ unten rechts."},
+                            + "OK öffnet die Seite im Browser des Geräts (z. B. ReelBrowser). Sind mehrere installiert: Knopf „Browser“ unten rechts.\n\n"
+                            + "Haken „Fullscreen“ unten rechts: die Seite füllt den ganzen Bildschirm. Sie öffnet sich dann in der App selbst, weil sich fremde Browser nicht von außen auf Vollbild schalten lassen. "
+                            + "▲▼ scrollen, ◄ ► Links, OK öffnen, Menü: Schriftgröße, Zurück: vorige Seite bzw. schließen."},
             {"Chart",
                     "Kurse von Indizes, Rohstoffen, Euro und Bitcoin. Zeiträume: 1T, 1W, 1M, 3M, 6M, 1J, 2J.\n\n"
                             + "▲▼ Wert wählen, ► in den Chart (◄ ► Cursor, ▲ Zeitraum), OK: Vollbild.\n"
-                            + "Bei 1T zählt die Veränderung zum Schlusskurs des Vortags (gestrichelte Linie)."},
+                            + "Bei 1T zählt die Veränderung zum Schlusskurs des Vortags (gestrichelte Linie).\n\n"
+                            + "Eigene Werte: Knopf „＋ Eigener Chart“ oben, Name, ISIN oder Kürzel eingeben und auswählen (Aktien, Fonds, Indizes, Währungen, Kryptowährungen). Sie stehen mit ★ unten in der Liste; "
+                            + "OK lang: umbenennen oder entfernen.\n\nDrucken: Knopf oben rechts druckt den angezeigten Chart."},
+            {"Wetter",
+                    "Oben das Wetter des Deutschen Wetterdienstes für den Standort: jetzt, die nächsten 24 Stunden, acht Tage und Warnungen (OK zeigt den Text). Verwendet wird die nächste Station mit Daten, "
+                            + "ihr Name steht neben der Temperatur. Außerhalb von Deutschland und Umgebung gibt es keine Vorhersage.\n\n"
+                            + "Rechts oben Aufgang und Untergang von Sonne und Mond für den Standort, von der App berechnet.\n\n"
+                            + "Standort: Knopf „Standort“, Ort suchen oder Koordinaten eingeben. Er gilt auch für SKY, CAR und MAPS.\n\n"
+                            + "Unten die Wetterbilder als Kacheln, OK: Vollbild mit Zoom. Adressen: Einstellungen → „Wetter: 4 Bild-Adressen“."},
+            {"Natur",
+                    "Heimische Tiere, Pflanzen und Pilze in Deutschland mit Foto, Beschreibung und der Zeit, in der sie am häufigsten gemeldet werden.\n\n"
+                            + "• Gruppe wählen (Vögel, Säugetiere, Schmetterlinge, Blumen, Pilze …) oder oben suchen, z. B. „Specht“\n"
+                            + "• Knopf neben „Suchen“: ganz Deutschland oder 30 km um den Standort, jeweils ganzes Jahr oder nur der jetzige Monat\n"
+                            + "• ♪: Tierstimme vorhanden, OK öffnet die Aufnahmen. Sonst zeigt OK den Text im Vollbild\n\n"
+                            + "Die Zahl der Meldungen sagt, wie oft Menschen eine Art fotografiert haben, nicht wie viele Tiere es gibt.\n\n"
+                            + "Quellen: iNaturalist (Arten, Fotos, Tonaufnahmen; Urheber stehen am Textende) und Wikipedia (CC BY-SA 4.0). Kostenlos, ohne Schlüssel."},
+            {"Übersetzen",
+                    "Texte und einzelne Wörter in 24 Sprachen übersetzen. Links schreiben, dann Zurück (Tastatur zu), ▲ und „Übersetzen“. Bei einzelnen Wörtern stehen weitere Möglichkeiten darunter.\n\n"
+                            + "• Sprachen oben wählen, ⇄ tauscht sie; „Automatisch erkennen“ findet die Ausgangssprache\n"
+                            + "• „Einfügen“ holt Text aus der Zwischenablage, „Übersetzung kopieren“ legt sie dort ab (z. B. für Note)\n"
+                            + "• „Drucken“ druckt Text und Übersetzung\n\n"
+                            + "Übersetzt wird bei MyMemory (mymemory.translated.net), kostenlos bis etwa 5000 Zeichen am Tag. Der Text wird dorthin geschickt, daher nichts Vertrauliches eingeben."},
             {"Apps",
                     "Alle Android-Apps dieses Geräts, alphabetisch sortiert. OK startet die gewählte App.\n\n"
                             + "Neu installierte oder gelöschte Apps erscheinen beim nächsten Öffnen automatisch."},
-            {"Spiele",
-                    "Solitär, Dame, Mühle, Scrabble, Sudoku, Reversi, Yacht und 2048. Alle Spiele laufen ohne Internet.\n\n"
-                            + "Zurück öffnet im Spiel das Menü: Spiel verlassen, Zug zurücknehmen (außer bei Scrabble und Yacht), Neues Spiel, Schwierigkeit "
-                            + "(Dame, Mühle, Reversi, Scrabble, Sudoku) und die Spielregeln mit den Tasten.\n\n"
-                            + "Der Spielstand wird nach jedem Zug gespeichert; beim nächsten Öffnen geht es dort weiter.\n\n"
+            {"Games (Spiele)",
+                    "Solitär, Dame, Mühle, Scrabble, Sudoku, Reversi, Yacht, 2048, Tetris, BlockOut, Pac-Man, Asteroids und Space Invaders. Alle Spiele laufen ohne Internet.\n\n"
+                            + "Tetris bis Space Invaders laufen in Echtzeit: Zurück oder ⏯ hält sie an, weiter geht es mit einer Pfeiltaste oder OK. Die Tasten stehen rechts neben dem Spiel.\n\n"
+                            + "Zurück öffnet im Spiel das Menü: Spiel verlassen, Zug zurücknehmen (nicht bei Scrabble, Yacht und den Echtzeitspielen), Neues Spiel, Schwierigkeit "
+                            + "(nicht bei Solitär, Yacht und 2048) und die Spielregeln mit den Tasten.\n\n"
+                            + "Der Spielstand wird nach jedem Zug bzw. beim Verlassen gespeichert; beim nächsten Öffnen geht es dort weiter.\n\n"
                             + "Wortliste für Scrabble: github.com/enz/german-wordlist (gemeinfrei, CC0)."},
-            {"Dateien im Aufnahme-Ordner",
-                    "Diese Textdateien liegen im Aufnahme-Ordner des Netzlaufwerks und lassen sich am PC bearbeiten. "
+            {"Dateien im Ordner config",
+                    "Diese Textdateien liegen im Aufnahme-Ordner im Unterordner config (z. B. /mnt/hd/KINO/config/) und lassen sich am PC bearbeiten. "
                             + "Fehlen sie, legt die App Beispiele an:\n\n"
                             + "• Radio.txt – Name=URL (| Logo-URL)\n"
                             + "• RSS.txt – FeedName=URL\n"
                             + "• Podcasts.opml – Podcast-Liste (OPML)\n"
                             + "• Merkliste.txt – Favoriten\n"
                             + "• web.txt – Name=URL (| Symbol-URL)\n"
-                            + "• Kalender.txt – Name=URL oder Datei.ics (| Farbe)\n\n"
+                            + "• Kalender.txt – Name=URL oder Datei.ics (| Farbe)\n"
+                            + "• Einstellungen_….json – exportierte Einstellungen\n\n"
+                            + "Bis Version 3.3 lagen die Dateien direkt im Aufnahme-Ordner. Sie werden beim ersten Zugriff nach config kopiert; "
+                            + "danach zählt nur noch die Datei in config. Die alten Dateien bleiben liegen und dürfen gelöscht werden, wenn alle Geräte die neue Version haben.\n\n"
                             + "Zeilen mit # sind Kommentare."},
     };
 

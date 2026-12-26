@@ -72,6 +72,7 @@ final class CalendarPanel extends Panel {
             modes[i] = small(MODES[i], () -> show(m, cal.day()));
             top.addView(modes[i], Ui.lp(a, 82, 36, 0, 0, 0, 6, 0));
         }
+        top.addView(small("Drucken", this::print), Ui.lp(a, -2, 36, 0, 8, 0, 0, 0));
         Button more = small("Kalender ▾", this::menu);
         top.addView(more, Ui.lp(a, -2, 36, 0, 8, 0, 0, 0));
         Ui.trapEnds(prev, more);
@@ -105,6 +106,35 @@ final class CalendarPanel extends Panel {
         int m = Prefs.sp(a).getInt("calendarMode", CalendarView.MONTH);
         cal.set(Math.max(0, Math.min(2, m)), LocalDate.now());
         return p;
+    }
+
+    /** Seite 1: die Ansicht wie am Bildschirm, aber schwarz auf weiß; danach die Termine als Liste. */
+    private void print() {
+        cal.printing = true;
+        android.graphics.Bitmap b = Printing.paper(cal, 1.5f, 1);
+        cal.printing = false;
+        LocalDate d = cal.day();
+        LocalDate[] r = CalendarView.range(cal.mode(), d);
+        StringBuilder t = new StringBuilder();
+        DateTimeFormatter f = DateTimeFormatter.ofPattern("EE d. MMM", Locale.GERMAN);
+        for (LocalDate x = r[0]; !x.isAfter(r[1]); x = x.plusDays(1)) {
+            if (cal.mode() == CalendarView.MONTH && x.getMonth() != d.getMonth()) continue;
+            for (Ical.Occ o : cal.of(x)) t.append(x.format(f)).append(":  ").append(o.time != null && o.first.equals(x) ? o.time + (o.end != null ? "–" + o.end : "") + " Uhr  " : "")
+                    .append(o.title.replace('\n', ' ')).append(o.place.isEmpty() ? "" : " (" + o.place.replace('\n', ' ') + ")").append('\n');
+        }
+        String title = "Kalender " + head.getText();
+        if (b == null) return;
+        // Überschrift über das Bild setzen
+        int h = b.getHeight() / 14;
+        android.graphics.Bitmap page = android.graphics.Bitmap.createBitmap(b.getWidth(), b.getHeight() + h, android.graphics.Bitmap.Config.ARGB_8888);
+        page.eraseColor(0xFFFFFFFF);
+        android.graphics.Canvas c = new android.graphics.Canvas(page);
+        android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        p.setTextSize(h * .62f);
+        p.setFakeBoldText(true);
+        c.drawText(head.getText().toString(), h * .3f, h * .7f, p);
+        c.drawBitmap(b, 0, h, null);
+        Printing.document(a, title, t.toString(), page, null, null);
     }
 
     private Button small(String t, Runnable r) {
@@ -365,9 +395,9 @@ final class CalendarPanel extends Panel {
         n.add("↻ Kalender neu laden");
         acts.add(this::load);
         n.add("Eigenen Kalender einbinden (Anleitung) …");
-        acts.add(() -> Ui.message(a, "Kalender einbinden, z. B. Mülltonnen", "Die Datei Kalender.txt im Aufnahme-Ordner am PC bearbeiten, eine Zeile pro Kalender:\n\n"
+        acts.add(() -> Ui.message(a, "Kalender einbinden, z. B. Mülltonnen", "Die Datei Kalender.txt im Ordner config am PC bearbeiten, eine Zeile pro Kalender:\n\n"
                 + "Mülltonnen=muell.ics | orange\nFamilie=https://…/kalender.ics | grün\n\n"
-                + "Viele Städte und Entsorger bieten die Abfuhrtermine als Kalenderdatei (.ics, „iCal“) an: herunterladen und in den Aufnahme-Ordner kopieren "
+                + "Viele Städte und Entsorger bieten die Abfuhrtermine als Kalenderdatei (.ics, „iCal“) an: herunterladen und in den Ordner config kopieren "
                 + "oder die Adresse eintragen. Danach „↻ Kalender neu laden“.\n\nDatei: " + where));
         Ui.menu(a, "Kalender anzeigen", n.toArray(new String[0]), i -> acts.get(i).run());
     }

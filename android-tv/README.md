@@ -15,6 +15,58 @@ Netzlaufwerk weiter. Auf dem Fernseher wird nichts zwischengespeichert (nur ein 
   gleichen Namens (96×96) hineinlegen
 - Aufnahmen: oben laufende Aufnahmen, darunter die 150 neuesten .mp4/.ts aus dem Zielordner, OK = Abspielen
 
+## Neu in 3.9
+
+- **Natur** neu: heimische Tiere, Pflanzen und Pilze in Deutschland (18 Gruppen, Suche mit deutschen Namen) mit Foto, Beschreibung, Jahreszeit und Tierstimmen; wahlweise ganz Deutschland oder 30 km um den Standort, ganzes Jahr oder jetziger Monat. Quellen: iNaturalist und deutsche Wikipedia, ohne Schlüssel. Ersetzt freepublicapis.com.
+- **Übersetzen** (neuer Menüpunkt): Texte und Wörter in 24 Sprachen über MyMemory, ohne Schlüssel, etwa 5000 Zeichen am Tag. Der Text wird an den Dienst geschickt.
+- **Alles speichern/laden**: wirklich eine Datei (Format 3), auch mit allen Dateien aus `config` und den Bildern der Notizen; verschlüsselt mit AES-256-GCM (Schlüssel per PBKDF2, 210000 Runden). Ältere Formate lassen sich weiter laden.
+- **Drucken → In die Zwischenablage**, danach in **Note** mit „Einfügen“ als Text oder als Bild der DIN-A4-Seiten; geht auch ohne Drucker.
+- **Note**: echtes DIN-A4-Blatt, Rand, Schrift und Seitenumbrüche wie im Druck.
+- Wiki: Überschriften ohne Steuerzeichen.
+
+## Neu in 3.8
+- **WEB**: Haken „Fullscreen“ unten rechts – Seiten öffnen bildschirmfüllend in der App (`WebActivity.openFull`), da sich fremde Browser nicht von außen auf Vollbild schalten lassen.
+- **Alles speichern / Alles laden** (`Backup`, Format 2): Einstellungen, Passwörter, API-Schlüssel, E-Mail-PIN, Notizen, Spielstände, Verlauf; die ganze Datei ist mit einem Passwort verschlüsselt. Dateien bis 3.7 lassen sich weiter laden.
+- **Farbschema „Eigenes“** (`ColorDialog`): sechs Farben über Palette, Regler oder Hex-Wert, auch helle Schemata.
+- **Chart**: „＋ Eigener Chart“ (Suche nach Name, ISIN oder Kürzel bei Yahoo Finance), Aufteilung 1/4 – 3/4, Drucken oben; OK lang auf einem eigenen Eintrag: umbenennen/entfernen.
+- **Note**: mehrere Notizen auf weißem Blatt mit Symbolleiste, Drucken (`NotePanel`, `NoteStore`, `files/notes/*.json`); die alte Notiz wird übernommen (`note.alt`).
+- **Wetter**: Deutscher Wetterdienst (`core/Dwd`, WarnWetter-Schnittstelle, Stationsliste `assets/dwd-stationen.txt` aus `tools/mkdwd.py`) mit Standort, Sonnen-/Mondzeiten (`Astro`); die Wetterbilder als Kacheln darunter.
+- **Natur** (Menü): erste Fassung, in 3.9 ersetzt.
+
+## Neu in 3.6
+- **KINO**: Kinostarts in Deutschland mit Einzelheiten und Trailern (`mdk/Tmdb.java`), eigener TMDb-Schlüssel nötig.
+  This product uses the TMDB API but is not endorsed or certified by TMDB.
+- **MAPS**: Kartenarten CyclOSM (Vorgabe), Standard, Radfahrerkarte, Verkehrskarte (`Tiles.java`), Ersatzkarte bei Ausfall; Route für Auto, Fahrrad, zu Fuß
+  (`core/Route.java`, routing.openstreetmap.de, höchstens 1 Anfrage je Sekunde). Original-Karten von Thunderforest mit eigenem Schlüssel.
+- **MATH**: Mechanik und Elektrizität (`core/PhysicsTopics.java`), Formelsammlung Physik von fersch.de, wird nicht mitgeliefert.
+- **Drucken**: Knopf in BOOK, Wiki, DICT, MATH, MAPS, Instapaper, Kalender; „Screenshot drucken“ im Druckdialog.
+- **YouTube**: ohne Untertitel, umschaltbar über OK lang.
+
+## Neu in 3.7
+- **Games** (vorher „Spiele“): neu Tetris, BlockOut, Pac-Man, Asteroids, Space Invaders. Regeln in `game/` (Basis `Arcade.java`, ohne Android), Oberfläche `ArcadeView.java`.
+
+## Neu in 3.5
+- **MATH**: rund 50 Themen aus Algebra, Geometrie und Funktionen mit verstellbaren Werten, Zeichnung und Rechenweg (`core/MathTopics.java`, `core/Expr.java`,
+  `core/Scene.java`, ohne Android, am PC testbar). Formelsammlung von fersch.de als PDF, wird nur bei Bedarf von dort geladen und nicht mitgeliefert.
+- **EARTH**: Sonnensystem in 3D (`SolarView.java`, OpenGL ES 2; Daten `core/Solar.java`). Oberflächen in `assets/solar`: Solar System Scope, CC BY 4.0
+  (https://www.solarsystemscope.com/textures/), verkleinert.
+- **DICT**: Wiktionary deutsch/englisch (CC BY-SA 4.0).
+- **CAR**: Sperrungen, Warnungen, Baustellen von https://verkehr.autobahn.de mit Karte und Umkreis um den Standort.
+- **MAPS**: Karte im Stil von openstreetmap.de mit Adress-Suche (Nominatim). © OpenStreetMap-Mitwirkende (ODbL). Kein Vorausladen, 7 Tage Zwischenspeicher;
+  der Kachelserver ist nur für nichtkommerzielle Nutzung freigegeben.
+
+## Neu in 3.4
+- **PDF: „Drucken“** links neben − / +: Drucker im Netz suchen (mDNS) oder Adresse eingeben, Seiten, Exemplare, doppelseitig, schwarzweiß.
+  Eigener IPP-Client (`core/Ipp.java`), da Google TV keinen Druckdienst hat. Office-Dokumente werden als Text gedruckt.
+- **E-Mail: „Löschen“** (Knopf oder OK lang) verschiebt nach Rückfrage in den Papierkorb des Postfachs.
+- **Ordner `config`** im Aufnahme-Ordner für Merkliste.txt, Suchverlauf.txt, Radio.txt, RSS.txt, Podcasts.opml, Kalender.txt, web.txt, Abos.csv.
+  Alte Dateien werden beim ersten Zugriff kopiert, die Originale bleiben liegen. (Ältere Abschnitte unten nennen noch den Aufnahme-Ordner.)
+- **Einstellungen exportieren / importieren** (`config/Einstellungen_….json`), Passwörter nur auf Wunsch und verschlüsselt (PBKDF2, AES-256-GCM).
+- **SKY**: Sternenhimmel live für den eigenen Standort, eigene Berechnung (`core/Astro.java`), Zusatzdaten von JPL Horizons (NASA), Ortssuche open-meteo.com.
+  Sterndaten: d3-celestial, (c) 2015 Olaf Frohn, BSD-3-Clause (`assets/licenses/d3-celestial.txt`), umgewandelt mit `tools/mksky.py`.
+- **BOOK**: Bücher von projekt-gutenberg.org lesen. Die Texte sind dort nur zum privaten Lesen freigegeben; die App lädt nur die jeweils geöffnete
+  Seite und speichert keine Texte. Vor einer öffentlichen Verbreitung der App beim Anbieter nachfragen.
+
 ## Neu in 3.3.1
 - **YouTube › Meine Abos**: neueste Videos aller abonnierten Kanäle; über den eigenen Kanal (Abos öffentlich) oder `Abos.csv` aus dem Google-Export.
 - **Tagesschau**: Text und Bild springen beim Blättern nicht mehr.

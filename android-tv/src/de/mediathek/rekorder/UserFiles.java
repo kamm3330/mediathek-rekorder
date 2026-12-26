@@ -13,7 +13,7 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 
 /**
- * Radio.txt, RSS.txt und Podcasts.opml liegen wie Merkliste.txt/Suchverlauf.txt im Aufnahme-Ordner (NETZ bzw. LOKAL)
+ * Radio.txt, RSS.txt und Podcasts.opml liegen wie Merkliste.txt/Suchverlauf.txt im Ordner config des Aufnahme-Ordners (NETZ bzw. LOKAL)
  * und lassen sich am PC bearbeiten. Fehlt eine Datei, legt die App sie mit Beispielen an. Eine Kopie auf dem Gerät
  * dient als Ersatz, wenn der Ordner nicht erreichbar ist.
  */
@@ -30,7 +30,7 @@ final class UserFiles {
         Text r = new Text();
         File copy = new File(c.getFilesDir(), name);
         if (Prefs.targetReady(c)) {
-            try (Store s = Prefs.store(c).open()) {
+            try (Store s = Prefs.configStore(c).open()) {
                 if (s.mtime(name) < 0) {
                     try (OutputStream o = s.write(name, 0)) { o.write(defaults(name).getBytes(StandardCharsets.UTF_8)); }
                 }
@@ -54,10 +54,10 @@ final class UserFiles {
         return r;
     }
 
-    /** Vorhandene Datei aus dem Aufnahme-Ordner lesen (nichts anlegen); mit Kopie auf dem Gerät als Ersatz. */
+    /** Vorhandene Datei aus dem Ordner config lesen (nichts anlegen); mit Kopie auf dem Gerät als Ersatz. */
     static String readExisting(Context c, String name) throws Exception {
         File copy = new File(c.getFilesDir(), "datei_" + Integer.toHexString(name.hashCode()));
-        try (Store s = Prefs.store(c).open(); InputStream in = s.read(name, 0)) {
+        try (Store s = Prefs.configStore(c).open(); InputStream in = s.read(name, 0)) {
             byte[] b = Http.readAll(in, 8 * 1024 * 1024);
             try (OutputStream o = new java.io.FileOutputStream(copy)) { o.write(b); }
             return new String(b, StandardCharsets.UTF_8);

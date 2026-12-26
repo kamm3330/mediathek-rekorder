@@ -29,8 +29,8 @@ import javax.mail.internet.InternetAddress;
 import javax.mail.internet.MimeUtility;
 
 /**
- * Posteingang per IMAP, nur lesend (der Ordner wird schreibgeschützt geöffnet, nichts wird als gelesen markiert oder
- * gelöscht). Die Verbindung ist immer verschlüsselt, das Zertifikat und der Servername werden geprüft.
+ * Posteingang per IMAP. Zum Lesen wird der Ordner schreibgeschützt geöffnet, nichts wird als gelesen markiert; nur
+ * {@link #delete} öffnet ihn kurz zum Schreiben. Die Verbindung ist immer verschlüsselt, das Zertifikat und der Servername werden geprüft.
  */
 public final class MailBox implements AutoCloseable {
     public static final int MAX = 50;
@@ -76,7 +76,12 @@ public final class MailBox implements AutoCloseable {
 
     private void connect() throws Exception {
         if (closed) throw new java.io.IOException("Postfach geschlossen");
-        if (inbox != null && inbox.isOpen() && store.isConnected()) return;
+        if (store != null && store.isConnected()) {
+            if (inbox != null && inbox.isOpen()) return;
+            inbox = store.getFolder("INBOX"); // nach dem Löschen: mit frischem Stand öffnen
+            inbox.open(Folder.READ_ONLY);
+            return;
+        }
         String pr = cfg.startTls ? "imap" : "imaps", k = "mail." + pr + ".";
         Properties p = new Properties();
         p.put("mail.store.protocol", pr);
@@ -125,12 +130,55 @@ public final class MailBox implements AutoCloseable {
                 h.from = names(x.getFrom(), false);
                 h.subject = x.getSubject() == null ? "" : x.getSubject().replaceAll("\\s+", " ").trim();
                 h.unread = !x.isSet(Flags.Flag.SEEN);
-                r.add(h);
+                if (!x.isSet(Flags.Flag.DELETED)) r.add(h); // zum Löschen vorgemerkt
             } catch (javax.mail.MessagingException ignored) { /* eine unlesbare E-Mail verdeckt nicht die übrigen */ }
         }
         Collections.reverse(r);
         r.sort((a, b) -> Long.compare(b.time, a.time));
         return r;
+    }
+
+    /** Es gibt keinen Papierkorb-Ordner. */
+    public static class NoTrash extends Exception { NoTrash() { super("Im Postfach wurde kein Papierkorb gefunden"); } }
+
+    private static final List<String> TRASH = Arrays.asList("papierkorb", "trash", "gelöscht", "gelöschte objekte", "gelöschte elemente", "deleted", "deleted items",
+            "deleted messages", "bin", "corbeille");
+
+    private static Folder trash(Store s) throws Exception {
+        Folder byName = null;
+        for (Folder f : s.getDefaultFolder().list("*")) {
+            if ((f.getType() & Folder.HOLDS_MESSAGES) == 0) continue;
+            for (String a : ((com.sun.mail.imap.IMAPFolder) f).getAttributes()) if (a.equalsIgnoreCase("\\Trash")) return f; // vom Server so gekennzeichnet
+            if (byName == null && TRASH.contains(f.getName().toLowerCase(Locale.GERMAN))) byName = f;
+        }
+        return byName;
+    }
+
+    /** Eine E-Mail in den Papierkorb verschieben; forever = sofort endgültig löschen. Andere E-Mails bleiben unberührt. */
+    public synchronized void delete(long uid, boolean forever) throws Exception {
+        connect();
+        Folder bin = forever ? null : trash(store);
+        if (!forever && bin == null) throw new NoTrash();
+        com.sun.mail.imap.IMAPFolder in = (com.sun.mail.imap.IMAPFolder) store.getFolder("INBOX");
+        in.open(Folder.READ_WRITE);
+        try {
+            Message m = in.getMessageByUID(uid);
+            if (m == null) throw new java.io.IOException("Die E-Mail ist nicht mehr im Posteingang.");
+            Message[] one = {m};
+            com.sun.mail.imap.IMAPStore st = (com.sun.mail.imap.IMAPStore) store;
+            if (!forever && st.hasCapability("MOVE")) {
+                in.moveMessages(one, bin);
+                return;
+            }
+            if (!forever) in.copyMessages(one, bin); // erst kopieren; schlägt das fehl, bleibt alles, wie es ist
+            m.setFlag(Flags.Flag.DELETED, true);
+            // Nur diese eine Nachricht entfernen (UIDPLUS). Kann der Server das nicht, bleibt sie als gelöscht markiert.
+            if (st.hasCapability("UIDPLUS")) in.expunge(one);
+        } finally {
+            try { in.close(false); } catch (Exception ignored) { }
+            try { inbox.close(false); } catch (Exception ignored) { } // kennt die gelöschte E-Mail noch
+            inbox = null;
+        }
     }
 
     private static String names(Address[] a, boolean full) {

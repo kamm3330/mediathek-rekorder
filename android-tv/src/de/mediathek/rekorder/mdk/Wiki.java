@@ -42,7 +42,7 @@ public final class Wiki {
 
     /** {Text, Bild} eines Artikels; Abschnittsüberschriften als eigene Zeilen. */
     static String[] text(String title) throws Exception {
-        JSONObject o = Net.json(API + "&prop=extracts%7Cpageimages&explaintext=1&exsectionformat=raw&piprop=thumbnail"
+        JSONObject o = Net.json(API + "&prop=extracts%7Cpageimages&explaintext=1&exsectionformat=wiki&piprop=thumbnail"
                 + "&pithumbsize=800&redirects=1&titles=" + Net.enc(title));
         JSONArray pages = Net.a(Net.o(o, "query"), "pages");
         if (pages.length() == 0) throw new java.io.IOException("Artikel nicht gefunden");

@@ -45,4 +45,21 @@
         <item name="android:paddingRight">16dp</item>
         <item name="android:textAllCaps">false</item>
     </style>
+
+    <!-- Eigenes Farbschema mit dunkler Schrift: helle Dialoge -->
+    <style name="AppLight" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:colorAccent">@color/accent_kodi</item>
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:alertDialogTheme">@style/DlgLight</item>
+    </style>
+    <style name="DlgLight" parent="@android:style/Theme.Material.Light.Dialog.Alert">
+        <item name="android:colorAccent">@color/accent_kodi</item>
+        <item name="android:windowMinWidthMajor">62%</item>
+        <item name="android:listSelector">@drawable/sel_kodi</item>
+        <item name="android:selectableItemBackground">@drawable/sel_item_kodi</item>
+        <item name="android:buttonBarButtonStyle">@style/DlgBtnLight</item>
+    </style>
+    <style name="DlgBtnLight" parent="@style/DlgBtnKodi">
+        <item name="android:textColor">#FF111111</item>
+    </style>
 </resources>

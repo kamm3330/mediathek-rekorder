@@ -6,17 +6,18 @@ import android.widget.LinearLayout;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Spiele: Kacheln, Start im Vollbild. */
+/** Games: Kacheln, Start im Vollbild. */
 final class GamesPanel extends Panel {
     private static final int[] ICONS = {R.drawable.game_solitaer, R.drawable.game_dame, R.drawable.game_muehle, R.drawable.game_scrabble,
-            R.drawable.game_sudoku, R.drawable.game_reversi, R.drawable.game_yacht, R.drawable.game_2048};
+            R.drawable.game_sudoku, R.drawable.game_reversi, R.drawable.game_yacht, R.drawable.game_2048,
+            R.drawable.game_tetris, R.drawable.game_blockout, R.drawable.game_pacman, R.drawable.game_asteroids, R.drawable.game_invaders};
     private static final String[] SUBS = {"Kartenspiel", "gegen den Computer", "gegen den Computer", "gegen den Computer", "Zahlenrätsel", "gegen den Computer",
-            "Würfelspiel", "Zahlen schieben"};
+            "Würfelspiel", "Zahlen schieben", "Steine stapeln", "Tetris in 3D", "Punkte fressen", "Weltraum", "Außerirdische abwehren"};
     private TileGrid g;
 
     GamesPanel(HomeActivity a) { super(a); }
 
-    @Override String title() { return "Spiele"; }
+    @Override String title() { return "Games"; }
 
     @Override protected View create() {
         LinearLayout p = Ui.col(a);
@@ -36,7 +37,7 @@ final class GamesPanel extends Panel {
         return p;
     }
 
-    @Override void shown() { status(ICONS.length + " Spiele"); }
+    @Override void shown() { status(ICONS.length + " Games"); }
 
     @Override void focus() { g.grid.requestFocus(); }
 }

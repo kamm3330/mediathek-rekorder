@@ -54,7 +54,7 @@ final class HistoryPanel extends Panel {
             return true;
         });
         p.addView(list, Ui.lp(a, -1, 0, 1, 0, 0, 0, 0));
-        p.addView(Ui.text(a, "OK: in der Mediathek suchen      OK lang: Eintrag löschen      Gespeichert als Suchverlauf.txt im Aufnahme-Ordner", 12, Ui.MUTED, false),
+        p.addView(Ui.text(a, "OK: in der Mediathek suchen      OK lang: Eintrag löschen      Gespeichert als Suchverlauf.txt im Ordner config", 12, Ui.MUTED, false),
                 Ui.lp(a, -1, -2, 0, 0, 5, 0, 0));
         return p;
     }

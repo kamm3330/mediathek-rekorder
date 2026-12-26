@@ -45,6 +45,12 @@ public interface Store extends Closeable {
     /** Alle .mp4/.ts-Dateien, neueste zuerst. */
     List<Sftp.Video> videos() throws Exception;
 
+    /** Unterordner anlegen, falls es ihn nicht gibt. */
+    void mkdir(String name) throws Exception;
+
+    /** Namen der Dateien in einem Unterordner ("" = dieser Ordner). */
+    List<String> names(String sub) throws Exception;
+
     @Override void close();
 
     static boolean isVideo(String name) {
@@ -73,6 +79,19 @@ public interface Store extends Closeable {
         @Override public OutputStream write(String n, long pos) throws Exception { return sftp.write(cfg.path(n), pos); }
         @Override public InputStream read(String n, long pos) throws Exception { return sftp.ch.get(Sftp.esc(cfg.path(n)), null, pos); }
         @Override public List<Sftp.Video> videos() throws Exception { return sftp.videos(cfg.cleanDir()); }
+        @Override public void mkdir(String n) throws Exception {
+            if (sftp.isDir(cfg.path(n))) return;
+            try {
+                sftp.ch.mkdir(Sftp.esc(cfg.path(n)));
+            } catch (com.jcraft.jsch.SftpException e) {
+                if (!sftp.isDir(cfg.path(n))) throw e; // sonst war ein anderes Gerät schneller
+            }
+        }
+        @Override public List<String> names(String sub) throws Exception {
+            List<String> r = new ArrayList<>();
+            for (com.jcraft.jsch.ChannelSftp.LsEntry e : sftp.ch.ls(Sftp.esc(sub.isEmpty() ? cfg.cleanDir() : cfg.path(sub)))) if (!e.getAttrs().isDir()) r.add(e.getFilename());
+            return r;
+        }
         @Override public void close() { sftp.close(); }
     }
 
@@ -144,6 +163,67 @@ public interface Store extends Closeable {
             return r;
         }
 
+        @Override public void mkdir(String n) throws IOException {
+            if (!f(n).isDirectory() && !f(n).mkdirs()) throw new IOException("Ordner nicht anlegbar: " + f(n));
+        }
+
+        @Override public List<String> names(String sub) {
+            List<String> r = new ArrayList<>();
+            File[] all = f(sub).listFiles();
+            if (all != null) for (File x : all) if (x.isFile()) r.add(x.getName());
+            return r;
+        }
+
         @Override public void close() { }
+    }
+
+    // ------------------------------------------------------------------ Unterordner „config“
+
+    /**
+     * Ordner „config“ im Aufnahme-Ordner für alle Text- und Einstellungsdateien. Dateien, die noch aus älteren Versionen direkt im
+     * Aufnahme-Ordner liegen, werden beim ersten Zugriff hierher kopiert; das Original bleibt für Geräte mit alter Version liegen.
+     */
+    final class Config implements Store {
+        public static final String DIR = "config";
+        private final Store s;
+
+        public Config(Store s) throws Exception {
+            this.s = s;
+            try {
+                if (!s.dirOk()) throw new FatalException("Aufnahme-Ordner fehlt: " + s.where()); // Platte nicht eingehängt? Dann nichts anlegen
+                s.mkdir(DIR);
+            } catch (Exception e) {
+                s.close();
+                throw e;
+            }
+        }
+
+        private static String n(String name) { return DIR + "/" + name; }
+
+        private void adopt(String name) throws Exception {
+            if (name.contains("/") || s.mtime(n(name)) >= 0 || s.mtime(name) < 0) return;
+            byte[] b;
+            try (InputStream in = s.read(name, 0)) { b = Http.readAll(in, 16 * 1024 * 1024); }
+            String part = n("." + name + ".part"); // erst fertig schreiben, dann umbenennen
+            try (OutputStream o = s.write(part, 0)) { o.write(b); }
+            s.rename(part, n(name));
+        }
+
+        @Override public String where() { return s.where().replaceAll("/+$", "") + "/" + DIR; }
+        @Override public boolean dirOk() { return true; }
+        @Override public long size(String name) throws Exception { return s.size(n(name)); }
+        @Override public long mtime(String name) throws Exception { adopt(name); return s.mtime(n(name)); }
+        @Override public long free() { return s.free(); }
+        @Override public void rename(String a, String b) throws Exception { s.rename(n(a), n(b)); }
+        @Override public void delete(String name) throws Exception { s.delete(n(name)); }
+        @Override public OutputStream write(String name, long pos) throws Exception { return s.write(n(name), pos); }
+        @Override public InputStream read(String name, long pos) throws Exception {
+            adopt(name);
+            return s.read(name.contains("/") && s.mtime(n(name)) < 0 ? name : n(name), pos); // Unterordner werden nicht kopiert
+        }
+        @Override public List<Sftp.Video> videos() { return new ArrayList<>(); }
+        @Override public void mkdir(String name) throws Exception { s.mkdir(n(name)); }
+        @Override public List<String> names(String sub) throws Exception { return s.names(sub.isEmpty() ? DIR : n(sub)); }
+        @Override public void close() { s.close(); }
     }
 }

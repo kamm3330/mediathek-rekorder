@@ -154,6 +154,7 @@ abstract class TilesPanel extends Panel {
         box.setPadding(Ui.dp(a, 20), Ui.dp(a, 10), Ui.dp(a, 20), 0);
         box.addView(q);
         Runnable done = () -> {
+            Ui.hideKeyboard(q); // sonst bleibt sie nach dem Schließen auf manchen Geräten offen
             String s = q.getText().toString().trim();
             if (!s.isEmpty()) t.entered(s);
         };
@@ -161,8 +162,8 @@ abstract class TilesPanel extends Panel {
                 .setPositiveButton(ok, (x, w) -> done.run()).setNegativeButton("Abbrechen", null).create();
         q.setOnEditorActionListener((v, act, e) -> {
             if (e != null && e.getAction() != KeyEvent.ACTION_DOWN) return true;
-            d.dismiss();
             done.run();
+            d.dismiss();
             return true;
         });
         d.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE);

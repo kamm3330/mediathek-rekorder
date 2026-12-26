@@ -58,6 +58,18 @@ class NodePanel extends Panel {
     float listWeight;
     /** Videos im rechten Bereich abspielen (Tagesschau, YouTube): OK startet dort, noch einmal OK = Vollbild. */
     boolean inline;
+    /** Vollbild: am Textende mit ▼ zum nächsten Eintrag weiterlesen (BOOK). */
+    boolean nextAtEnd;
+    /** Eintrag wird angezeigt (auch noch einmal, sobald sein Text geladen ist). */
+    java.util.function.Consumer<Node> onShow;
+    /** Zusätzlicher Knopf vor A− und Aktion dazu, auch per OK lang (E-Mail: Löschen). */
+    String extraLabel;
+    java.util.function.Consumer<Node> onExtra;
+    /** Knopf „Drucken“: angezeigten Artikel bzw. Eintrag drucken (Wiki, DICT, BOOK, Instapaper). */
+    boolean printable;
+    /** Logo der Quelle in der Hinweiszeile (KINO: TMDb), 0 = keines. */
+    int logo;
+    private Node fullWhenLoaded;
     private android.widget.FrameLayout stage;
     /** Eintrag, dessen Video nach dem Laden der Details starten soll. */
     private Node playWhenLoaded;
@@ -105,6 +117,20 @@ class NodePanel extends Panel {
         crumb = Ui.line(c, 15, Ui.MUTED, false);
         crumb.setEllipsize(android.text.TextUtils.TruncateAt.START);
         top.addView(crumb, Ui.lp(c, 0, -2, 1, 0, 0, 8, 0));
+        if (extraLabel != null) {
+            Button x = Ui.button(c, extraLabel, () -> { if (infoNode != null) onExtra.accept(infoNode); });
+            x.setTextSize(13);
+            x.setMinHeight(Ui.dp(c, 34));
+            x.setMinimumHeight(Ui.dp(c, 34));
+            top.addView(x, Ui.lp(c, -2, -2, 0, 6, 0, 6, 0));
+        }
+        if (printable) {
+            Button x = Ui.button(c, "Drucken", this::print);
+            x.setTextSize(13);
+            x.setMinHeight(Ui.dp(c, 34));
+            x.setMinimumHeight(Ui.dp(c, 34));
+            top.addView(x, Ui.lp(c, -2, -2, 0, 6, 0, 0, 0));
+        }
         if (reader) {
             Button minus = Ui.button(c, "A−", () -> rssFont(-2));
             Button plus = Ui.button(c, "A+", () -> rssFont(2));
@@ -130,7 +156,7 @@ class NodePanel extends Panel {
         list.setVerticalFadingEdgeEnabled(true);
         list.setOnItemClickListener((l, v, i, id) -> open(i));
         list.setOnItemLongClickListener((l, v, i, id) -> i >= 0 && i < items.size()
-                && (inline ? mediaMenu(items.get(i)) : favorite(items.get(i))));
+                && (onExtra != null ? extra(items.get(i)) : inline ? mediaMenu(items.get(i)) : favorite(items.get(i))));
         list.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override public void onItemSelected(AdapterView<?> l, View v, int i, long id) { info(i); }
             @Override public void onNothingSelected(AdapterView<?> l) { }
@@ -188,8 +214,69 @@ class NodePanel extends Panel {
         d.addView(sv, Ui.lp(c, -1, 0, 1, 0, 0, 0, 0));
         body.addView(d, Ui.lp(c, 0, -1, wideInfo ? 2f : 1f, 0, 0, 0, 0));
         p.addView(body, Ui.lp(c, -1, 0, 1, 0, 0, 0, 0));
-        p.addView(Ui.text(c, hint + "      ► dann OK: Vollbild", 12, Ui.MUTED, false), Ui.lp(c, -1, -2, 0, 0, 5, 0, 0));
+        TextView foot = Ui.text(c, hint + "      ► dann OK: Vollbild", 12, Ui.MUTED, false);
+        if (logo == 0) {
+            p.addView(foot, Ui.lp(c, -1, -2, 0, 0, 5, 0, 0));
+        } else {
+            LinearLayout f = Ui.row(c);
+            f.addView(foot, Ui.lp(c, 0, -2, 1, 0, 0, 12, 0));
+            ImageView v = new ImageView(c);
+            v.setImageResource(logo);
+            v.setScaleType(ImageView.ScaleType.FIT_END);
+            f.addView(v, Ui.lp(c, 110, 14, 0, 0, 0, 0, 0));
+            p.addView(f, Ui.lp(c, -1, -2, 0, 0, 5, 0, 0));
+        }
         return p;
+    }
+
+    /** Gewählten Text drucken; steht die Auswahl auf einer Aktion (Instapaper), den Artikel derselben Liste. */
+    private void print() {
+        Node n = infoNode;
+        if (n != null && n.kind != Node.Kind.NOTE && n.kind != Node.Kind.FOLDER)
+            for (Node x : items) if (x.kind == Node.Kind.NOTE) { n = x; break; }
+        String t = n == null || n.kind != Node.Kind.NOTE ? "" : n.moreText != null ? n.moreText : n.more != null ? null : n.info;
+        if (t == null) { Ui.message(a, "Drucken", "Der Text wird noch geladen. Bitte gleich noch einmal versuchen."); return; }
+        if (t.isEmpty()) { Ui.message(a, "Drucken", "Bitte zuerst links einen Text öffnen bzw. anwählen."); return; }
+        Printing.document(a, n.title, t, null, null, n.moreImage != null ? n.moreImage : showImages() ? n.image : null);
+    }
+
+    private boolean extra(Node n) { onExtra.accept(n); return true; }
+
+    /** Eintrag aus der angezeigten Liste nehmen; der nächste wird gewählt. */
+    void remove(Node n) {
+        int i = items.indexOf(n);
+        if (i < 0) return;
+        items.remove(i);
+        if (!path.isEmpty() && path.get(path.size() - 1).children != null) path.get(path.size() - 1).children.remove(n);
+        if (items.isEmpty()) items.add(Node.note("(leer)", ""));
+        adapter.notifyDataSetChanged();
+        int s = Math.min(i, items.size() - 1);
+        list.setSelection(s);
+        list.requestFocus();
+        info(s);
+        status(items.size() + (items.size() == 1 ? " Eintrag" : " Einträge"));
+    }
+
+    /** Vollbild: nächsten Eintrag laden und wieder im Vollbild zeigen. */
+    private void nextFull(Node n) {
+        int i = items.indexOf(n) + 1;
+        if (i <= 0 || i >= items.size() || items.get(i).more == null) {
+            Toast.makeText(a, "Ende", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (fullWhenLoaded != null) return; // lädt schon
+        Node x = items.get(i);
+        if (x.moreText == null) {
+            fullWhenLoaded = x;
+            Toast.makeText(a, "Lädt …", Toast.LENGTH_SHORT).show();
+        }
+        list.setSelection(i);
+        info(i);
+        if (x.moreText != null) {
+            android.app.Dialog old = fullDialog;
+            fullscreen();
+            if (old != null) old.dismiss();
+        }
     }
 
     /** Text (und Bild) des gewählten Eintrags im Vollbild. */
@@ -198,9 +285,10 @@ class NodePanel extends Panel {
         if (n == null) return;
         String img = n.moreImage != null ? n.moreImage : showImages() ? n.image : null;
         stopInline();
-        fullDialog = FullText.show(a, n.title, iText.getText().toString(), img);
-        fullDialog.setOnDismissListener(d -> {
-            fullDialog = null;
+        android.app.Dialog dlg = fullDialog = FullText.show(a, n.title, iText.getText().toString(), img, nextAtEnd && n.more != null ? () -> nextFull(n) : null);
+        dlg.setOnDismissListener(d -> {
+            if (fullDialog == dlg) fullDialog = null;
+            if (fullDialog == null) fullWhenLoaded = null; // beim Laden geschlossen: nicht wieder öffnen
             if (reader) iText.setTextSize(TypedValue.COMPLEX_UNIT_SP, Prefs.rssFont(a)); // dort evtl. geändert
         });
     }
@@ -311,6 +399,12 @@ class NodePanel extends Panel {
         if (n.options != null) for (Node o : n.options) {
             names.add(o.title);
             acts.add(() -> run(o));
+        }
+        for (Node.Media m : n.media) if (m.youtube != null) {
+            boolean on = Prefs.captions(a);
+            names.add("Untertitel: " + (on ? "an (OK: ausschalten)" : "aus (OK: einschalten)"));
+            acts.add(() -> { a.inline().captions(!on); Toast.makeText(a, on ? "Untertitel aus" : "Untertitel an (falls vorhanden)", Toast.LENGTH_SHORT).show(); });
+            break;
         }
         names.add("Text im Vollbild");
         acts.add(this::fullscreen);
@@ -483,6 +577,7 @@ class NodePanel extends Panel {
             if (n.more != null) loadMore(n);
         }
         sv.scrollTo(0, 0);
+        if (onShow != null) onShow.accept(n);
         String image = bigImage(n);
         if (stage.getVisibility() == View.VISIBLE) {
             iImage.setVisibility(View.GONE); // hier läuft gerade ein Video
@@ -518,6 +613,12 @@ class NodePanel extends Panel {
                 if (gen == generation && infoNode == n) {
                     info(items.indexOf(n));
                     showIcon(n); // ▶ in der Liste, ohne sie neu aufzubauen (sonst flackert die Anzeige)
+                    if (fullWhenLoaded == n) {
+                        fullWhenLoaded = null;
+                        android.app.Dialog old = fullDialog;
+                        fullscreen();
+                        if (old != null) old.dismiss();
+                    }
                     if (playWhenLoaded == n) {
                         playWhenLoaded = null;
                         if (visible() && a.inContent()) run(n);

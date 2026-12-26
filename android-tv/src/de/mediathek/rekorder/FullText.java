@@ -35,7 +35,10 @@ final class FullText {
     }
 
     /** image: Adresse oder null. */
-    static Dialog show(Activity a, String title, String text, String image) {
+    static Dialog show(Activity a, String title, String text, String image) { return show(a, title, text, image, null); }
+
+    /** next: am Textende noch einmal ▼ (z. B. nächstes Kapitel) oder null. */
+    static Dialog show(Activity a, String title, String text, String image, Runnable next) {
         Dialog d = new Dialog(a, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
         LinearLayout page = Ui.col(a);
         page.setBackgroundColor(Color.BLACK);
@@ -63,7 +66,8 @@ final class FullText {
         sv.setScrollbarFadingEnabled(false);
         sv.addView(col);
         page.addView(sv, Ui.lp(a, -1, 0, 1, 0, 0, 0, 0));
-        TextView hint = Ui.text(a, "▲▼: scrollen      Kanal ▲▼: seitenweise      ◄ ►: Schrift kleiner / größer      OK / Zurück: schließen", 12, 0xFF8A8A8A, false);
+        TextView hint = Ui.text(a, "▲▼: scrollen      Kanal ▲▼: seitenweise      ◄ ►: Schrift kleiner / größer      OK / Zurück: schließen"
+                + (next == null ? "" : "      ▼ am Ende: nächstes Kapitel"), 12, 0xFF8A8A8A, false);
         page.addView(hint, Ui.lp(a, -1, -2, 0, 70, 4, 70, 10));
 
         d.setContentView(page);
@@ -71,9 +75,13 @@ final class FullText {
             boolean down = e.getAction() == KeyEvent.ACTION_DOWN;
             int line = Ui.dp(a, 80), side = sv.getHeight() * 9 / 10;
             switch (k) {
-                case KeyEvent.KEYCODE_DPAD_DOWN: if (down) sv.smoothScrollBy(0, line); return true;
+                case KeyEvent.KEYCODE_DPAD_DOWN:
+                    if (down && next != null && e.getRepeatCount() == 0 && !sv.canScrollVertically(1)) next.run();
+                    else if (down) sv.smoothScrollBy(0, line); return true;
                 case KeyEvent.KEYCODE_DPAD_UP: if (down) sv.smoothScrollBy(0, -line); return true;
-                case KeyEvent.KEYCODE_CHANNEL_DOWN: case KeyEvent.KEYCODE_PAGE_DOWN: if (down) sv.smoothScrollBy(0, side); return true;
+                case KeyEvent.KEYCODE_CHANNEL_DOWN: case KeyEvent.KEYCODE_PAGE_DOWN:
+                    if (down && next != null && e.getRepeatCount() == 0 && !sv.canScrollVertically(1)) next.run();
+                    else if (down) sv.smoothScrollBy(0, side); return true;
                 case KeyEvent.KEYCODE_CHANNEL_UP: case KeyEvent.KEYCODE_PAGE_UP: if (down) sv.smoothScrollBy(0, -side); return true;
                 case KeyEvent.KEYCODE_DPAD_LEFT: case KeyEvent.KEYCODE_DPAD_RIGHT:
                     if (down) {

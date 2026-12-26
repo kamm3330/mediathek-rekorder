@@ -241,15 +241,23 @@ final class InlinePlayer {
                 + "<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}#p,iframe{position:absolute;left:0;top:0;width:100%;height:100%;border:0}</style></head>"
                 + "<body><div id='p'></div><script>var p,ok=false;"
                 + "function onYouTubeIframeAPIReady(){p=new YT.Player('p',{host:'https://www.youtube-nocookie.com',videoId:'" + id + "',width:'100%',height:'100%',"
-                + "playerVars:{autoplay:1,playsinline:1,rel:0,fs:0,hl:'de',origin:'" + origin + "'},"
-                + "events:{onReady:function(e){ok=true;e.target.playVideo()},onStateChange:function(e){App.state(e.data)},onError:function(e){App.error(e.data)}}})}"
+                + "playerVars:{autoplay:1,playsinline:1,rel:0,fs:0,hl:'de'" + (Prefs.captions(a) ? ",cc_load_policy:1,cc_lang_pref:'de'" : "") + ",origin:'" + origin + "'},"
+                + "events:{onReady:function(e){ok=true;cc();e.target.playVideo()},onApiChange:cc,onStateChange:function(e){if(e.data==1)cc();App.state(e.data)},onError:function(e){App.error(e.data)}}})}"
                 + "setInterval(function(){if(ok)App.time(p.getCurrentTime()||0,p.getDuration()||0)},500);"
+                // YouTube schaltet Untertitel je nach Video und Gerät von selbst ein: das Untertitel-Modul entladen, sobald es sich meldet
+                + "var capt=" + Prefs.captions(a) + ";function cc(){try{if(capt)p.loadModule('captions');else{p.setOption('captions','track',{});p.unloadModule('captions')}}catch(e){}}"
                 + "function toggle(){if(ok){if(p.getPlayerState()==1)p.pauseVideo();else p.playVideo()}}"
                 + "function go(t){if(ok)p.seekTo(t,true)}"
                 + "</script><script src='https://www.youtube.com/iframe_api' onerror='App.error(-1)'></script></body></html>", "text/html", "UTF-8", null);
     }
 
     // ------------------------------------------------------------------ Bedienung
+
+    /** Untertitel bei YouTube an/aus; gilt sofort und für alle weiteren Videos. */
+    void captions(boolean on) {
+        Prefs.sp(a).edit().putBoolean("ytCaptions", on).apply();
+        if (web != null) web.evaluateJavascript("capt=" + on + ";cc();" + (on ? "p.setOption('captions','track',{languageCode:'de'})" : ""), null);
+    }
 
     private void toggle() {
         if (exo != null) {
@@ -326,6 +334,9 @@ final class InlinePlayer {
             case KeyEvent.KEYCODE_DPAD_LEFT: if (down) seek(e.getRepeatCount() > 6 ? -30 : -10); return true;
             case KeyEvent.KEYCODE_DPAD_RIGHT: if (down) seek(e.getRepeatCount() > 6 ? 30 : 10); return true;
             case KeyEvent.KEYCODE_DPAD_UP: case KeyEvent.KEYCODE_DPAD_DOWN: if (down) flash(); return true;
+            case KeyEvent.KEYCODE_CAPTIONS:
+                if (down && web != null && e.getRepeatCount() == 0) captions(!Prefs.captions(a));
+                return true;
             default: return down && mediaKey(k);
         }
     }

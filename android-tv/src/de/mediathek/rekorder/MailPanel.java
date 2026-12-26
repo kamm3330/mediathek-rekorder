@@ -15,7 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * E-Mail: die neuesten 50 Nachrichten des Posteingangs, nur zum Lesen. Davor steht immer die PIN; beim Verlassen des Bereichs
+ * E-Mail: die neuesten 50 Nachrichten des Posteingangs, zum Lesen und Löschen. Davor steht immer die PIN; beim Verlassen des Bereichs
  * (oder der App) wird sofort wieder gesperrt und alles Geladene verworfen.
  */
 final class MailPanel extends Panel {
@@ -169,11 +169,13 @@ final class MailPanel extends Panel {
     private void unlock() {
         MailBox.Config cfg = Prefs.mail(a);
         MailBox m = box = new MailBox(cfg);
-        NodePanel n = new NodePanel(a, "E-Mail", "OK: E-Mail im Vollbild      ►: Text scrollen (▲▼)      A− / A+: Schrift      Zurück: sperren", () -> root(m, cfg.user));
+        NodePanel n = new NodePanel(a, "E-Mail", "OK: E-Mail im Vollbild      ►: Text scrollen (▲▼)      A− / A+: Schrift      OK lang: löschen      Zurück: sperren", () -> root(m, cfg.user));
         n.reader = true;
         n.wideInfo = true;
         n.listImages = true; // dreizeilige Einträge
         n.host = this;
+        n.extraLabel = "Löschen";
+        n.onExtra = x -> askDelete(m, n, x);
         list = n;
         View old = pad;
         pad = null;
@@ -181,6 +183,40 @@ final class MailPanel extends Panel {
         n.shown();
         if (a.inContent()) n.focus();
         frame.removeView(old);
+    }
+
+    private void askDelete(MailBox m, NodePanel n, Node x) {
+        if (x.tag == null || deleting) return;
+        Ui.confirm(a, "E-Mail löschen?", "„" + x.tag[1] + "“\nvon " + x.tag[2] + "\n\nDie E-Mail wird beim Anbieter in den Papierkorb verschoben.", "Löschen",
+                () -> delete(m, n, x, false));
+    }
+
+    private boolean deleting;
+
+    private void delete(MailBox m, NodePanel n, Node x, boolean forever) {
+        deleting = true;
+        status("Wird gelöscht …");
+        new Thread(() -> {
+            Exception err = null;
+            try { m.delete(Long.parseLong(x.tag[0]), forever); } catch (Exception e) { err = e; }
+            final Exception e = err;
+            a.runOnUiThread(() -> {
+                deleting = false;
+                if (n != list || !Ui.alive(a)) return; // inzwischen gesperrt
+                if (e == null) {
+                    n.remove(x);
+                    android.widget.Toast.makeText(a, forever ? "E-Mail gelöscht" : "In den Papierkorb verschoben", android.widget.Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                status("");
+                if (e instanceof MailBox.NoTrash) {
+                    Ui.confirm(a, "Kein Papierkorb", "In diesem Postfach wurde kein Papierkorb gefunden. „" + x.tag[1] + "“ endgültig löschen? Das lässt sich nicht rückgängig machen.",
+                            "Endgültig löschen", () -> delete(m, n, x, true));
+                } else {
+                    Ui.message(a, "Nicht gelöscht", MailBox.explain(e));
+                }
+            });
+        }, "mail-loeschen").start();
     }
 
     private Node root(MailBox m, String user) {
@@ -191,6 +227,7 @@ final class MailPanel extends Panel {
             for (MailBox.Head h : heads) {
                 String subject = h.subject.isEmpty() ? "(kein Betreff)" : h.subject;
                 Node x = Node.note((h.unread ? "● " : "") + (h.from.isEmpty() ? "(unbekannt)" : h.from) + "  ·  " + day(h.time) + "\n" + subject, "");
+                x.tag = new String[]{String.valueOf(h.uid), subject, h.from};
                 x.more = () -> {
                     try { return new String[]{m.text(h.uid), null}; } catch (Exception e) { throw new java.io.IOException(MailBox.explain(e)); }
                 };

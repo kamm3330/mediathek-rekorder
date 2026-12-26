@@ -44,18 +44,27 @@ final class ChartView extends View {
         line.setStyle(Paint.Style.STROKE);
         line.setStrokeWidth(Ui.dp(c, 2.2f));
         line.setStrokeJoin(Paint.Join.ROUND);
-        grid.setColor(0x22FFFFFF);
         grid.setStrokeWidth(1);
-        base.setColor(0x66FFFFFF);
         base.setStrokeWidth(Ui.dp(c, 1));
         base.setStyle(Paint.Style.STROKE);
         base.setPathEffect(new DashPathEffect(new float[]{Ui.dp(c, 4), Ui.dp(c, 4)}, 0));
-        label.setColor(0xFFB8C4CE);
+        colors(!Ui.light());
         label.setTextSize(Ui.dp(c, 11.5f));
         boxText.setColor(0xFF000000);
         boxText.setTextSize(Ui.dp(c, 12));
         boxText.setFakeBoldText(true);
     }
+
+    /** Schrift und Linien für dunklen bzw. hellen Grund (eigenes Farbschema). */
+    void colors(boolean dark) {
+        ink = dark ? 0xFFFFFF : 0;
+        grid.setColor(0x22000000 | ink);
+        base.setColor(0x66000000 | ink);
+        label.setColor(dark ? 0xFFB8C4CE : 0xFF333333);
+        invalidate();
+    }
+
+    private int ink;
 
     void set(Quotes.Series data, int dec, int range) {
         s = data;
@@ -193,7 +202,7 @@ final class ChartView extends View {
             float x = x0 + cw * cursor / (n - 1);
             float y = (float) (y1 - (s.v[cursor] - lo) / (hi - lo) * ch);
             Paint cp = new Paint(Paint.ANTI_ALIAS_FLAG);
-            cp.setColor(0xCCFFFFFF);
+            cp.setColor(0xCC000000 | ink);
             cp.setStrokeWidth(Ui.dp(getContext(), 1));
             c.drawLine(x, y0, x, y1, cp);
             c.drawLine(x0, y, x1, y, cp);
@@ -217,7 +226,7 @@ final class ChartView extends View {
         float x = x0 + cw * i / (n - 1);
         float y = (float) (y1 - (v - lo) / (hi - lo) * ch);
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        p.setColor(0xFFFFFFFF);
+        p.setColor(0xFF000000 | ink);
         c.drawCircle(x, y, Ui.dp(getContext(), 3), p);
         String t = (top ? "Hoch " : "Tief ") + num(v, decimals);
         float tw = label.measureText(t);

@@ -34,10 +34,10 @@ public class BaseActivity extends Activity {
     }
 
     @Override protected void onCreate(Bundle b) {
-        builtScheme = Prefs.scheme(this);
+        builtScheme = Prefs.schemeKey(this);
         builtFont = Prefs.fontPercent(this);
         Ui.theme(this, builtScheme);
-        setTheme(Ui.kodi ? R.style.AppKodi : R.style.App);
+        setTheme(Ui.light() ? R.style.AppLight : Ui.kodi ? R.style.AppKodi : R.style.App);
         super.onCreate(b);
         getWindow().setBackgroundDrawable(Ui.background());
         SleepTimer.track(this);
@@ -53,6 +53,6 @@ public class BaseActivity extends Activity {
         super.onResume();
         AudioService.listen(audioListener);
         audioChanged();
-        if (!Prefs.scheme(this).equals(builtScheme) || Prefs.fontPercent(this) != builtFont) recreate();
+        if (!Prefs.schemeKey(this).equals(builtScheme) || Prefs.fontPercent(this) != builtFont) recreate();
     }
 }

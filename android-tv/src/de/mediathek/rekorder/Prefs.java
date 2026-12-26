@@ -235,6 +235,12 @@ final class Prefs {
 
     static Store.Opener store(Context c) { return store(c, local(c)); }
 
+    /** Ordner „config“ im Aufnahme-Ordner: Merkliste.txt, Radio.txt, RSS.txt, exportierte Einstellungen … */
+    static Store.Opener configStore(Context c) {
+        Store.Opener o = store(c);
+        return () -> new Store.Config(o.open());
+    }
+
     static boolean hideAd(Context c) { return sp(c).getBoolean("hideAd", true); }
 
     // ------------------------------------------------------------------ Enigma2-Receiver (Knopf „E2“)
@@ -260,6 +266,14 @@ final class Prefs {
     static String youtube(Context c) { return decrypt(sp(c).getString("youtubeKey", "")); }
 
     static void saveYoutube(Context c, String key) { sp(c).edit().putString("youtubeKey", encrypt(key)).apply(); }
+
+    /** YouTube mit Untertiteln? Vorgabe: ohne. */
+    static boolean captions(Context c) { return sp(c).getBoolean("ytCaptions", false); }
+
+    /** Weitere Zugangsschlüssel, verschlüsselt: „tmdbKey“ (KINO), „thunderforestKey“ (MAPS). */
+    static String key(Context c, String name) { return decrypt(sp(c).getString(name, "")); }
+
+    static void saveKey(Context c, String name, String key) { sp(c).edit().putString(name, encrypt(key)).apply(); }
 
     // ------------------------------------------------------------------ E-Mail
 
@@ -341,6 +355,30 @@ final class Prefs {
         return p.getString("scheme", p.getBoolean("kodiTheme", true) ? "defaults" : "classic");
     }
 
+    /** Wie {@link #scheme}, beim eigenen Schema mit den Farben (ändert sich also mit ihnen). */
+    static String schemeKey(Context c) {
+        String s = scheme(c);
+        return s.equals(Ui.OWN) ? s + ":" + sp(c).getString("ownColors", "") : s;
+    }
+
+    /** Farben des eigenen Schemas in der Reihenfolge von Ui.OWN_NAMES; null = noch keine gewählt. */
+    static int[] ownColors(Context c) {
+        try {
+            String[] p = sp(c).getString("ownColors", "").split(",");
+            int[] r = new int[Ui.OWN_NAMES.length];
+            for (int i = 0; i < r.length; i++) r[i] = 0xFF000000 | Integer.parseInt(p[i], 16);
+            return r;
+        } catch (RuntimeException e) { return new int[]{0xFF12283E, 0xFF1A3249, 0xFF2B4A66, 0xFF12B2E7, 0xFFFFFFFF, 0xFFA9BCCD}; }
+    }
+
+    static boolean hasOwnColors(Context c) { return !sp(c).getString("ownColors", "").isEmpty(); }
+
+    static void setOwnColors(Context c, int[] v) {
+        StringBuilder b = new StringBuilder();
+        for (int x : v) b.append(b.length() == 0 ? "" : ",").append(String.format("%06X", x & 0xFFFFFF));
+        sp(c).edit().putString("ownColors", b.toString()).putString("scheme", Ui.OWN).apply();
+    }
+
     static void setScheme(Context c, String s) { sp(c).edit().putString("scheme", s).apply(); }
 
     /** Schriftgröße der ganzen App in Prozent (Vorgabe 90 = etwas kleiner als früher). */
@@ -390,7 +428,7 @@ final class Prefs {
         return g.generateKey();
     }
 
-    private static String encrypt(String s) {
+    static String encrypt(String s) {
         if (s.isEmpty()) return "";
         try {
             Cipher c = Cipher.getInstance("AES/GCM/NoPadding");
@@ -406,7 +444,7 @@ final class Prefs {
         }
     }
 
-    private static String decrypt(String s) {
+    static String decrypt(String s) {
         if (s.isEmpty()) return "";
         try {
             byte[] o = Base64.decode(s, Base64.NO_WRAP);

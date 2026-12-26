@@ -36,7 +36,7 @@ public class ConfigActivity extends BaseActivity {
     /** Lokal speichern erst ab so viel freiem Platz. */
     private static final long MIN_LOCAL = 2_000_000_000L;
     private Button bTest, bShow, bDir, bAd, bTarget, bPlayer, bDrive2, bSort, bUrls, bE2, bChannel, bTheme, bFont, bHbvImg, bRss,
-            bPics, bSlide, bLists, bDocs1, bDocs2, bWeather, bMail, bMailPin, bYoutube;
+            bPics, bSlide, bLists, bDocs1, bDocs2, bWeather, bMail, bMailPin, bYoutube, bTmdb, bPlace, bPrinter;
     /** Seite für Netzlaufwerk 2? */
     private boolean two;
     /** 1 = Aufnahmen, 2 = Netzlaufwerk 2, 3 = Bilder, 4 = Playlisten. */
@@ -241,9 +241,28 @@ public class ConfigActivity extends BaseActivity {
 
         LinearLayout more13 = Ui.row(this);
         bYoutube = Ui.button(this, "", () -> YoutubePanel.askKey(this, this::showMore));
-        more13.addView(bYoutube, Ui.lp(this, 0, -2, 1, 0, 0, 0, 0));
-        Ui.trapEnds(bYoutube, bYoutube);
+        more13.addView(bYoutube, Ui.lp(this, 0, -2, 1, 0, 0, 10, 0));
+        bTmdb = Ui.button(this, "", () -> KinoAccess.askKey(this, this::showMore)); // Menü „KINO“
+        more13.addView(bTmdb, Ui.lp(this, 0, -2, 1, 0, 0, 0, 0));
+        Ui.trapEnds(bYoutube, bTmdb);
         form.addView(more13, Ui.lp(this, -1, -2, 0, 0, 10, 0, 0));
+
+        // Menü „SKY“: Standort; „Drucken“ im Menü „PDF“
+        LinearLayout more14 = Ui.row(this);
+        bPlace = Ui.button(this, "", () -> SkyPlace.ask(this, this::showMore));
+        more14.addView(bPlace, Ui.lp(this, 0, -2, 1, 0, 0, 10, 0));
+        bPrinter = Ui.button(this, "", () -> Printing.choose(this, p -> showMore()));
+        more14.addView(bPrinter, Ui.lp(this, 0, -2, 1, 0, 0, 0, 0));
+        Ui.trapEnds(bPlace, bPrinter);
+        form.addView(more14, Ui.lp(this, -1, -2, 0, 0, 10, 0, 0));
+
+        LinearLayout more15 = Ui.row(this);
+        Button bExport = Ui.button(this, "Alles speichern (Datei) …", () -> Backup.export(this));
+        more15.addView(bExport, Ui.lp(this, 0, -2, 1, 0, 0, 10, 0));
+        Button bImport = Ui.button(this, "Alles laden (Datei) …", () -> Backup.restore(this));
+        more15.addView(bImport, Ui.lp(this, 0, -2, 1, 0, 0, 0, 0));
+        Ui.trapEnds(bExport, bImport);
+        form.addView(more15, Ui.lp(this, -1, -2, 0, 0, 10, 0, 0));
         showMore();
     }
 
@@ -263,7 +282,7 @@ public class ConfigActivity extends BaseActivity {
         bE2.setText(e2.isEmpty() ? "Enigma2-Receiver (TV) einrichten …" : "Enigma2-Receiver (TV): " + e2 + " …");
         String ch = Prefs.channel(this);
         bChannel.setText("Mediathek-Sender: " + (ch.isEmpty() ? "alle" : ch));
-        bTheme.setText("Farbschema: " + Ui.schemeName(Prefs.scheme(this)).replace(" (Standard)", "").replace(" (dunkel, orange)", ""));
+        bTheme.setText("Farbschema: " + Ui.schemeName(Prefs.scheme(this)).replace(" (Standard)", "").replace(" (dunkel, orange)", "").replace(" (Farben selbst wählen) …", ""));
         bFont.setText("Schriftgröße: " + Prefs.fontPercent(this) + " %");
         bHbvImg.setText("HBV: Bilder " + (Prefs.hbvImages(this) ? "laden" : "nicht laden"));
         bRss.setText("RSS-Schrift: " + Prefs.rssFont(this));
@@ -274,6 +293,10 @@ public class ConfigActivity extends BaseActivity {
         de.mediathek.rekorder.core.MailBox.Config mc = Prefs.mail(this);
         bMail.setText(mc.isComplete() ? "E-Mail: " + mc.user + " …" : "E-Mail-Konto einrichten …");
         bYoutube.setText("YouTube-API-Schlüssel: " + (Prefs.youtube(this).isEmpty() ? "fehlt …" : "eingerichtet …"));
+        bTmdb.setText("TMDb-Schlüssel (KINO): " + (Prefs.key(this, KinoAccess.KEY).isEmpty() ? "fehlt …" : "eingerichtet …"));
+        bPlace.setText("Standort: " + SkyPlace.name(this) + " …");
+        de.mediathek.rekorder.core.Ipp.Printer pr = Printing.saved(this);
+        bPrinter.setText(pr == null ? "Drucker wählen …" : "Drucker: " + pr.name + " …");
         int ss = Prefs.slideSeconds(this);
         bSlide.setText("Diashow bei Radio/Podcast: " + (ss == 0 ? "aus" : ss + " s"));
     }
@@ -344,6 +367,7 @@ public class ConfigActivity extends BaseActivity {
     private void pickTheme() {
         Ui.choose(this, "Farbschema (Farben aus KODI Estuary)", Ui.SCHEME_NAMES,
                 java.util.Arrays.asList(Ui.SCHEMES).indexOf(Prefs.scheme(this)), i -> {
+            if (Ui.SCHEMES[i].equals(Ui.OWN)) { ColorDialog.scheme(this, this::recreate); return; }
             Prefs.setScheme(this, Ui.SCHEMES[i]);
             recreate(); // sofort mit den neuen Farben
         });

@@ -8,6 +8,7 @@ import android.graphics.BitmapFactory;
 import android.net.Uri;
 import android.view.View;
 import android.widget.Button;
+import android.widget.CheckBox;
 import android.widget.LinearLayout;
 import android.widget.Toast;
 
@@ -28,6 +29,8 @@ final class WebPanel extends Panel {
     private final ExecutorService icons = Executors.newFixedThreadPool(3);
     private TileGrid g;
     private Button browser, reload;
+    /** Haken „Fullscreen“: Seite ohne Leisten in der App (fremde Browser lassen sich nicht von außen auf Vollbild schalten). */
+    private CheckBox full;
     private boolean loaded, wantGrid;
     private int gen;
 
@@ -40,14 +43,28 @@ final class WebPanel extends Panel {
         g = new TileGrid(a, 150, 122);
         p.addView(g.grid, Ui.lp(a, -1, 0, 1, 0, 0, 0, 0));
         LinearLayout foot = Ui.row(a);
-        foot.addView(Ui.text(a, "OK: im Browser öffnen      Links: web.txt im Aufnahme-Ordner (Name=Adresse)", 12, Ui.MUTED, false), Ui.lp(a, 0, -2, 1, 0, 0, 8, 0));
+        foot.addView(Ui.text(a, "OK: öffnen      Links: web.txt im Ordner config (Name=Adresse)", 12, Ui.MUTED, false), Ui.lp(a, 0, -2, 1, 0, 0, 8, 0));
         browser = Ui.button(a, "", this::pickBrowser);
         browser.setTextSize(12);
         foot.addView(browser, Ui.lp(a, -2, -2, 0, 0, 0, 8, 0));
         reload = Ui.button(a, "↻ Neu laden", this::load);
         reload.setTextSize(12);
         foot.addView(reload, Ui.lp(a, -2, -2, 0, 0, 0, 0, 0));
-        Ui.trapEnds(browser, reload);
+        full = new CheckBox(a);
+        full.setText("Fullscreen");
+        full.setTextSize(12);
+        full.setTextColor(new android.content.res.ColorStateList(new int[][]{{android.R.attr.state_focused}, {}}, new int[]{Ui.ON_ACCENT, Ui.TEXT}));
+        full.setButtonTintList(new android.content.res.ColorStateList(new int[][]{{android.R.attr.state_focused}, {}}, new int[]{Ui.ON_ACCENT, Ui.TEXT}));
+        full.setBackground(Ui.focusBg(a, Ui.BTN, Ui.ACCENT, 0));
+        full.setPadding(Ui.dp(a, 6), 0, Ui.dp(a, 14), 0);
+        full.setMinHeight(Ui.dp(a, 44));
+        full.setChecked(Prefs.sp(a).getBoolean("webFull", false));
+        full.setOnCheckedChangeListener((v, on) -> {
+            Prefs.sp(a).edit().putBoolean("webFull", on).apply();
+            showBrowser();
+        });
+        foot.addView(full, Ui.lp(a, -2, -2, 0, 8, 0, 0, 0));
+        Ui.trapEnds(browser, full);
         p.addView(foot, Ui.lp(a, -1, -2, 0, 0, 5, 0, 0));
         return p;
     }
@@ -154,6 +171,7 @@ final class WebPanel extends Panel {
 
     private void showBrowser() {
         ResolveInfo b = current(browsers());
+        browser.setEnabled(!full.isChecked());
         browser.setText("Browser: " + (b == null ? "keiner" : b.loadLabel(a.getPackageManager())));
     }
 
@@ -173,6 +191,7 @@ final class WebPanel extends Panel {
     }
 
     private void open(String url) {
+        if (full.isChecked()) { WebActivity.openFull(a, url); return; }
         ResolveInfo b = current(browsers());
         if (b == null) { noBrowser(); return; }
         try {

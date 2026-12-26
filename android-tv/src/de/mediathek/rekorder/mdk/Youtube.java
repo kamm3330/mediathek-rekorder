@@ -30,7 +30,7 @@ public final class Youtube {
 
     public static final String PRIVATE = "Deine Abos sind auf „privat“ gestellt.\n\nFreigeben: am PC oder Handy youtube.com/account_privacy öffnen und "
             + "„Alle meine Abos geheim halten“ ausschalten.\n\nOder privat lassen: bei takeout.google.com nur „YouTube“ › „Abos“ exportieren und die Datei "
-            + "Abos.csv in den Aufnahme-Ordner kopieren.";
+            + "Abos.csv in den Ordner config kopieren.";
 
     private Youtube() {}
 

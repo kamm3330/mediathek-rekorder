@@ -46,7 +46,7 @@ final class DocPanel extends Panel {
     private final ExecutorService io = Executors.newSingleThreadExecutor();
     private SimpleList list;
     private TextView crumb, pageInfo, msg, text;
-    private Button folderBtn, minus, plus, searchBtn;
+    private Button folderBtn, printBtn, minus, plus, searchBtn;
     private android.widget.EditText query;
     /** Liste zeigt Suchergebnisse (Zurück: wieder den Ordner). */
     private boolean inSearch;
@@ -102,6 +102,8 @@ final class DocPanel extends Panel {
         top.addView(crumb, Ui.lp(a, 0, -2, 1, 0, 0, 8, 0));
         pageInfo = Ui.line(a, 13, Ui.TEXT, false);
         top.addView(pageInfo, Ui.lp(a, -2, -2, 0, 0, 0, 10, 0));
+        printBtn = small("Drucken", this::print);
+        top.addView(printBtn, Ui.lp(a, -2, -2, 0, 0, 0, 10, 0));
         minus = small("−", () -> zoom(-1));
         plus = small("+", () -> zoom(1));
         top.addView(minus, Ui.lp(a, 46, -2, 0, 0, 0, 6, 0));
@@ -111,7 +113,7 @@ final class DocPanel extends Panel {
         folderBtn = small("", this::pickFolder);
         folderBtn.setMaxWidth(Ui.dp(a, 260));
         top.addView(folderBtn, Ui.lp(a, -2, -2, 0, 0, 0, 0, 0));
-        Ui.trapEnds(minus, folderBtn);
+        Ui.trapEnds(printBtn, folderBtn);
         p.addView(top, Ui.lp(a, -1, -2, 0, 0, 0, 0, 6));
 
         LinearLayout body = Ui.row(a);
@@ -457,7 +459,7 @@ final class DocPanel extends Panel {
     private void closeConnAsync() { io.execute(this::closeConn); }
 
     @Override boolean back() {
-        if (page.hasFocus() || textBox.hasFocus() || full.hasFocus() || minus.hasFocus() || plus.hasFocus() || folderBtn.hasFocus()
+        if (page.hasFocus() || textBox.hasFocus() || full.hasFocus() || printBtn.hasFocus() || minus.hasFocus() || plus.hasFocus() || folderBtn.hasFocus()
                 || query.hasFocus() || searchBtn.hasFocus()) {
             Ui.hideKeyboard(query);
             list.list.requestFocus();
@@ -662,6 +664,44 @@ final class DocPanel extends Panel {
             text.setTextSize(TypedValue.COMPLEX_UNIT_SP, f);
             status(docName + " · Schrift " + f);
         }
+    }
+
+    // ------------------------------------------------------------------ Drucken
+
+    private void print() {
+        String t = text.getText().toString();
+        boolean isPdf = pages > 0 && pdf != null;
+        if (!isPdf && (docName.isEmpty() || t.isEmpty())) {
+            Ui.message(a, "Drucken", "Bitte zuerst links ein Dokument öffnen.");
+            return;
+        }
+        final int my = docGen;
+        final String name = docName;
+        Printing.start(a, name, pageNo + 1, isPdf ? pages : 0, Printing.source(() -> {
+            File d = new File(a.getCacheDir(), "druck");
+            //noinspection ResultOfMethodCallIgnored
+            d.mkdirs();
+            File out = File.createTempFile("druck", ".pdf", d);
+            try {
+                if (!isPdf) {
+                    Printing.textPdf(name, t, out);
+                } else {
+                    io.submit(() -> { // im io-Thread, damit die Datei nicht mittendrin geschlossen wird
+                        if (my != docGen || file == null) throw new java.io.IOException("Inzwischen ist ein anderes Dokument geöffnet");
+                        try (java.io.InputStream in = new java.io.FileInputStream(file); OutputStream o = new FileOutputStream(out)) {
+                            byte[] b = new byte[65536];
+                            for (int n; (n = in.read(b)) > 0; ) o.write(b, 0, n);
+                        }
+                        return null;
+                    }).get();
+                }
+                return out;
+            } catch (Exception e) {
+                //noinspection ResultOfMethodCallIgnored
+                out.delete();
+                throw e instanceof java.util.concurrent.ExecutionException && e.getCause() instanceof Exception ? (Exception) e.getCause() : e;
+            }
+        }, isPdf ? null : t));
     }
 
     private void fullscreen() {

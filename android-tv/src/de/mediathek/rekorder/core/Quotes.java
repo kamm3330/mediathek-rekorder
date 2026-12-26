@@ -26,6 +26,13 @@ public final class Quotes {
         public Item(String name, String symbol, String unit, double factor, int decimals) {
             this.name = name; this.symbol = symbol; this.unit = unit; this.factor = factor; this.decimals = decimals;
         }
+
+        /** Vom Nutzer hinzugefügter Wert: Nachkommastellen und Währung ergeben sich aus den Kursen. */
+        public Item(String name, String symbol) { this(name, symbol, "", 0, -1); }
+
+        public boolean own() { return decimals < 0; }
+
+        public int decimals(double price) { return decimals >= 0 ? decimals : Math.abs(price) < 2 ? 4 : 2; }
     }
 
     public static final Item[] ITEMS = {
@@ -59,9 +66,37 @@ public final class Quotes {
 
         public double base() { return Double.isNaN(base) ? v[0] : base; }
         public long time;
+        /** Währung laut Kursdienst ("" = unbekannt). */
+        public String currency = "";
     }
 
     private Quotes() {}
+
+    /** Werte nach Name, WKN/ISIN oder Kürzel suchen: {Name, Kürzel, Börse und Art}. */
+    public static List<String[]> search(String q) throws Exception {
+        java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL("https://query2.finance.yahoo.com/v1/finance/search?quotesCount=20&newsCount=0&lang=de-DE&region=DE&q="
+                + URLEncoder.encode(q, "UTF-8")).openConnection();
+        c.setConnectTimeout(15000);
+        c.setReadTimeout(20000);
+        c.setRequestProperty("User-Agent", UA);
+        c.setRequestProperty("Accept", "application/json");
+        List<String[]> r = new ArrayList<>();
+        try {
+            if (c.getResponseCode() != 200) throw new java.io.IOException("Kursdienst antwortet mit HTTP " + c.getResponseCode());
+            JSONArray a;
+            try (java.io.InputStream in = c.getInputStream()) { a = new JSONObject(new String(Http.readAll(in, 2 * 1024 * 1024), "UTF-8")).optJSONArray("quotes"); }
+            for (int i = 0; a != null && i < a.length(); i++) {
+                JSONObject o = a.getJSONObject(i);
+                String s = o.optString("symbol");
+                if (s.isEmpty() || !o.optBoolean("isYahooFinance", true)) continue;
+                r.add(new String[]{o.optString("longname", o.optString("shortname", s)).replaceAll("\\s+", " ").trim(), s,
+                        (o.optString("exchDisp") + " " + o.optString("typeDisp")).trim()});
+            }
+        } finally {
+            c.disconnect();
+        }
+        return r;
+    }
 
     public static Series load(Item it, String range, String interval) throws Exception {
         if (range.equals("1d")) return day(it, interval);
@@ -168,6 +203,7 @@ public final class Quotes {
         s.v = new double[vl.size()];
         for (int i = 0; i < s.t.length; i++) { s.t[i] = tl.get(i)[0]; s.v[i] = vl.get(i); }
         if (meta != null) {
+            s.currency = meta.optString("currency", "");
             s.last = meta.optDouble("regularMarketPrice", Double.NaN);
             s.time = meta.optLong("regularMarketTime", 0);
             double pct = meta.optDouble("regularMarketChangePercent", Double.NaN);

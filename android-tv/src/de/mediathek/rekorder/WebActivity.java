@@ -30,6 +30,39 @@ public class WebActivity extends BaseActivity {
         a.startActivity(new Intent(a, WebActivity.class).putExtra(URL, url).putExtra(TITLE, title));
     }
 
+    static final String FULL = "full";
+
+    /** Webseite auf dem ganzen Bildschirm, ohne Kopfzeile. */
+    static void openFull(android.app.Activity a, String url) {
+        a.startActivity(new Intent(a, WebActivity.class).putExtra(URL, url).putExtra(FULL, true));
+    }
+
+    private boolean full;
+    /** Video der Seite im Vollbild (Vollbild-Knopf im Videoplayer). */
+    private View video;
+    private WebChromeClient.CustomViewCallback videoDone;
+
+    private void bars() {
+        if (full || video != null) getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN
+                | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);
+        else getWindow().getDecorView().setSystemUiVisibility(0);
+    }
+
+    @Override public void onWindowFocusChanged(boolean f) {
+        super.onWindowFocusChanged(f);
+        if (f) bars();
+    }
+
+    private void closeVideo() {
+        if (video == null) return;
+        ((android.view.ViewGroup) video.getParent()).removeView(video);
+        video = null;
+        getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        videoDone.onCustomViewHidden();
+        bars();
+        web.requestFocus();
+    }
+
     private WebView web;
     private TextView head;
     private ProgressBar bar;
@@ -51,6 +84,11 @@ public class WebActivity extends BaseActivity {
         top.addView(head, Ui.lp(this, 0, -2, 1, 0, 0, 12, 0));
         top.addView(Ui.text(this, "▲▼ scrollen · ◄► Links · OK öffnen · Menü: Schrift · Zurück", 11, Ui.MUTED, false));
         root.addView(top, Ui.lp(this, -1, -2, 0, 0, 0, 0, 0));
+        full = getIntent().getBooleanExtra(FULL, false);
+        if (full) {
+            top.setVisibility(View.GONE);
+            Toast.makeText(this, "Zurück: vorige Seite bzw. schließen      Menü: Schriftgröße", Toast.LENGTH_LONG).show();
+        }
         bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         bar.setMax(100);
         bar.setProgressTintList(android.content.res.ColorStateList.valueOf(Ui.ACCENT));
@@ -86,8 +124,21 @@ public class WebActivity extends BaseActivity {
         web.setWebChromeClient(new WebChromeClient() {
             @Override public void onProgressChanged(WebView v, int p) {
                 bar.setProgress(p);
-                bar.setVisibility(p >= 100 ? View.INVISIBLE : View.VISIBLE);
+                bar.setVisibility(p < 100 ? View.VISIBLE : full ? View.GONE : View.INVISIBLE);
             }
+
+            @Override public void onShowCustomView(View v, CustomViewCallback cb) {
+                if (video != null) { cb.onCustomViewHidden(); return; }
+                video = v;
+                videoDone = cb;
+                v.setBackgroundColor(Color.BLACK);
+                addContentView(v, new FrameLayout.LayoutParams(-1, -1));
+                getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                v.requestFocus();
+                bars();
+            }
+
+            @Override public void onHideCustomView() { closeVideo(); }
         });
         box.addView(web, new FrameLayout.LayoutParams(-1, -1));
         root.addView(box, Ui.lp(this, -1, 0, 1, 0, 0, 0, 0));
@@ -98,7 +149,10 @@ public class WebActivity extends BaseActivity {
 
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
         if (web == null || e.getAction() != KeyEvent.ACTION_DOWN) return super.dispatchKeyEvent(e);
-        int h = web.getHeight();
+        if (video != null) {
+            if (e.getKeyCode() == KeyEvent.KEYCODE_BACK) { closeVideo(); return true; }
+            return super.dispatchKeyEvent(e);
+        }
         switch (e.getKeyCode()) {
             case KeyEvent.KEYCODE_DPAD_DOWN:
             case KeyEvent.KEYCODE_DPAD_UP: {

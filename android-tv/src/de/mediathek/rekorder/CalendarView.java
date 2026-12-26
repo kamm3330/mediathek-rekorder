@@ -48,6 +48,9 @@ final class CalendarView extends View {
         line.setStyle(Paint.Style.STROKE);
     }
 
+    /** Beim Zeichnen fürs Drucken: ohne Rahmen um den gewählten Tag. */
+    boolean printing;
+
     int mode() { return mode; }
 
     LocalDate day() { return day; }
@@ -169,6 +172,7 @@ final class CalendarView extends View {
     }
 
     private void cursor(Canvas c, float x, float y, float x2, float y2) {
+        if (printing) return;
         if (isFocused()) box(c, x, y, x2, y2, dp(6), (Ui.ACCENT & 0xFFFFFF) | 0x30000000);
         frame(c, x, y, x2, y2, dp(6), isFocused() ? Ui.ACCENT : 0x77FFFFFF, dp(isFocused() ? 2.5f : 1.2f));
     }

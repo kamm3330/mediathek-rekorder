@@ -14,7 +14,7 @@ import org.json.JSONObject;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Radio: Sender aus Radio.txt (Name=URL) im Aufnahme-Ordner, als Kacheln mit Logo. */
+/** Radio: Sender aus Radio.txt (Name=URL) im Ordner config, als Kacheln mit Logo. */
 final class RadioPanel extends Panel {
     private static final String RB = "https://de1.api.radio-browser.info/json/stations/";
     private TileGrid g;

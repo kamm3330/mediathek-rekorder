@@ -34,19 +34,20 @@ public class HomeActivity extends BaseActivity {
     static final String SECTION = "section";
     static final int TV = 0, LIVE = 1, MEDIATHEK = 2, HBV = 3, EPG = 4, HISTORY = 5, FAV = 6, VIDEO1 = 7, VIDEO2 = 8,
             RADIO = 9, PODCAST = 10, RSS = 11, PICTURES = 12, OFFTIMER = 13, HELP = 14, DLF = 15, INSTAPAPER = 16, PLAYLIST = 17, GAMES = 18, NOTE = 19, APPS = 20,
-            PDF = 21, CHART = 22, WEATHER = 23, WIKI = 24, DLNA = 25, NEWS = 26, CALENDAR = 27, YOUTUBE = 28, MAIL = 29, WEB = 30;
+            PDF = 21, CHART = 22, WEATHER = 23, WIKI = 24, DLNA = 25, NEWS = 26, CALENDAR = 27, YOUTUBE = 28, MAIL = 29, WEB = 30, SKY = 31, BOOK = 32, MATH = 33, EARTH = 34, DICT = 35, CAR = 36, MAPS = 37, KINO = 38, NATURE = 39, TRANSLATE = 40;
     /** Reihenfolge in der Leiste (die Nummern selbst bleiben gleich, weil der letzte Bereich gemerkt wird). */
-    private static final int[] ORDER = {TV, LIVE, HISTORY, MEDIATHEK, FAV, EPG, HBV, DLNA, VIDEO1, VIDEO2, PLAYLIST, RADIO, DLF, PODCAST, RSS,
-            INSTAPAPER, NOTE, PDF, PICTURES, GAMES, OFFTIMER, HELP, CHART, WEATHER, WIKI, NEWS, CALENDAR, YOUTUBE, MAIL, WEB, APPS};
+    private static final int[] ORDER = {TV, LIVE, HISTORY, MEDIATHEK, FAV, EPG, HBV, KINO, DLNA, VIDEO1, VIDEO2, PLAYLIST, RADIO, DLF, PODCAST, RSS,
+            INSTAPAPER, NOTE, PDF, PICTURES, GAMES, OFFTIMER, HELP, CHART, WEATHER, NATURE, WIKI, DICT, TRANSLATE, NEWS, CALENDAR, YOUTUBE, MAIL, WEB, SKY, EARTH, BOOK, MATH, CAR, MAPS, APPS};
     private static final String[] LABELS = {"TV", "Live-TV", "Mediathek", "HBV", "EPG", "Verlauf", "Favoriten", "Video1", "Video2",
-            "Radio", "Podcast", "RSS-Feed", "Bilder", "Off-Timer", "Hilfe", "DLF", "Instapaper", "Playlist", "Spiele", "Note", "Apps",
-            "PDF", "Chart", "Wetter", "Wiki", "DLNA", "Tagesschau", "Kalender", "YouTube", "E-Mail", "WEB"};
+            "Radio", "Podcast", "RSS-Feed", "Bilder", "Off-Timer", "Hilfe", "DLF", "Instapaper", "Playlist", "Games", "Note", "Apps",
+            "PDF", "Chart", "Wetter", "Wiki", "DLNA", "Tagesschau", "Kalender", "YouTube", "E-Mail", "WEB", "SKY", "BOOK", "MATH", "EARTH", "DICT", "CAR", "MAPS", "KINO", "Natur", "Übersetzen"};
     private static final int[] ICONS = {R.drawable.ic_tv, R.drawable.ic_live, R.drawable.ic_mediathek, R.drawable.ic_hbv,
             R.drawable.ic_epg, R.drawable.ic_history, R.drawable.ic_fav, R.drawable.ic_video1, R.drawable.ic_video2,
             R.drawable.ic_radio, R.drawable.ic_podcast, R.drawable.ic_rss, R.drawable.ic_pictures, R.drawable.ic_offtimer, R.drawable.ic_help, R.drawable.ic_dlf, R.drawable.ic_instapaper,
             R.drawable.ic_playlist, R.drawable.ic_games, R.drawable.ic_note, R.drawable.ic_apps,
             R.drawable.ic_pdf, R.drawable.ic_chart, R.drawable.ic_weather, R.drawable.ic_wiki, R.drawable.ic_dlna,
-            R.drawable.ic_tagesschau, R.drawable.ic_calendar, R.drawable.ic_youtube, R.drawable.ic_mail, R.drawable.ic_web};
+            R.drawable.ic_tagesschau, R.drawable.ic_calendar, R.drawable.ic_youtube, R.drawable.ic_mail, R.drawable.ic_web, R.drawable.ic_sky, R.drawable.ic_book,
+            R.drawable.ic_math, R.drawable.ic_earth, R.drawable.ic_dict, R.drawable.ic_car, R.drawable.ic_maps, R.drawable.ic_kino, R.drawable.ic_nature, R.drawable.ic_translate};
 
     private final Panel[] panels = new Panel[LABELS.length];
     private final View[] items = new View[LABELS.length];
@@ -196,6 +197,7 @@ public class HomeActivity extends BaseActivity {
     private View iconButton(int res, String desc, Runnable r) {
         ImageView v = new ImageView(this);
         v.setImageResource(res);
+        Ui.tint(v);
         v.setContentDescription(desc);
         int p = Ui.dp(this, 8);
         v.setPadding(p, p, p, p);
@@ -227,6 +229,7 @@ public class HomeActivity extends BaseActivity {
         r.setBackground(s);
         ImageView ic = new ImageView(this);
         ic.setImageResource(ICONS[i]);
+        Ui.tint(ic);
         r.addView(ic, Ui.lp(this, 22, 22, 0, 0, 0, 12, 0));
         TextView t = Ui.line(this, 16, Ui.TEXT, false);
         t.setText(LABELS[i]);
@@ -274,6 +277,19 @@ public class HomeActivity extends BaseActivity {
                 p = n;
                 break;
             }
+            case KINO: {
+                NodePanel[] self = new NodePanel[1];
+                NodePanel n = self[0] = new NodePanel(this, "KINO", "OK: Trailer rechts abspielen, noch einmal OK: Vollbild      OK lang: alle Trailer      ►: Text      Zurück: eine Ebene höher",
+                        () -> KinoAccess.root(this, self));
+                n.images = true;
+                n.reader = true;
+                n.listImages = true;
+                n.wideInfo = true;
+                n.inline = true;
+                n.logo = R.drawable.tmdb;
+                p = n;
+                break;
+            }
             case DLNA: {
                 NodePanel[] self = new NodePanel[1];
                 NodePanel n = self[0] = new NodePanel(this, "DLNA", "OK: öffnen / Video: Abspielen oder Speichern / Bild: Vollbild      Zurück: eine Ebene höher      "
@@ -300,12 +316,21 @@ public class HomeActivity extends BaseActivity {
             case PDF: p = new DocPanel(this); break;
             case CHART: p = new ChartPanel(this); break;
             case WEATHER: p = new WeatherPanel(this); break;
+            case TRANSLATE: p = new TranslatePanel(this); break;
+            case NATURE: p = new NaturePanel(this); break;
             case WIKI: p = new WikiPanel(this); break;
             case NEWS: p = new TagesschauPanel(this); break;
             case CALENDAR: p = new CalendarPanel(this); break;
             case YOUTUBE: p = new YoutubePanel(this); break;
             case MAIL: p = new MailPanel(this); break;
             case WEB: p = new WebPanel(this); break;
+            case SKY: p = new SkyPanel(this); break;
+            case BOOK: p = new BookPanel(this); break;
+            case MATH: p = new MathPanel(this); break;
+            case EARTH: p = new EarthPanel(this); break;
+            case DICT: p = new DictPanel(this); break;
+            case CAR: p = new CarPanel(this); break;
+            case MAPS: p = new MapsPanel(this); break;
             case GAMES: p = new GamesPanel(this); break;
             case PICTURES: p = new PicturesPanel(this); break;
             case INSTAPAPER: {
@@ -316,6 +341,7 @@ public class HomeActivity extends BaseActivity {
                 self[0].reader = true;
                 self[0].listImages = true;
                 self[0].wideInfo = true;
+                self[0].printable = true;
                 p = self[0];
                 break;
             }
@@ -332,7 +358,7 @@ public class HomeActivity extends BaseActivity {
             case PODCAST: {
                 NodePanel[] self = new NodePanel[1];
                 self[0] = new NodePanel(this, "Podcast", "OK: öffnen / Folge: Anhören oder Speichern      Zurück: eine Ebene höher      "
-                        + "Liste: Podcasts.opml im Aufnahme-Ordner", () -> Feeds2.podcastRoot(this, () -> self[0].restart()));
+                        + "Liste: Podcasts.opml im Ordner config", () -> Feeds2.podcastRoot(this, () -> self[0].restart()));
                 self[0].images = true;
                 self[0].wideInfo = true;
                 p = self[0];
@@ -341,7 +367,7 @@ public class HomeActivity extends BaseActivity {
             default: {
                 NodePanel[] self = new NodePanel[1];
                 self[0] = new NodePanel(this, "RSS-Feed", "Feed ▾: anderen Feed wählen      OK: Artikel/Links als Webseite      ► Text scrollen (▲▼, Kanal ▲▼ seitenweise)      "
-                        + "A− / A+: Schriftgröße      Feeds: RSS.txt im Aufnahme-Ordner", () -> Feeds2.rssFeed(this));
+                        + "A− / A+: Schriftgröße      Feeds: RSS.txt im Ordner config", () -> Feeds2.rssFeed(this));
                 self[0].images = true;
                 self[0].reader = true;
                 self[0].wideInfo = true;
@@ -464,6 +490,8 @@ public class HomeActivity extends BaseActivity {
         RecordService.kick(this);
         TxtSync.syncIfDue(this);
         ui.post(tick);
+        // TMDb-Schlüssel in den Einstellungen geändert: Kinoliste neu laden
+        if (panels[KINO] != null && panels[KINO].created() && !Prefs.key(this, KinoAccess.KEY).equals(de.mediathek.rekorder.mdk.Tmdb.key)) ((NodePanel) panels[KINO]).restart();
         if (current() != null && current().created()) current().resume();
     }
 

@@ -49,12 +49,47 @@ final class Ui {
         }
     }
 
+    /** Eigenes Farbschema; die Farben stehen in {@link Prefs#ownColors}. */
+    static final String OWN = "own";
+    static final String[] OWN_NAMES = {"Hintergrund", "Flächen und Kacheln", "Knöpfe", "Auswahl (Fokus)", "Schrift", "Nebentext"};
+
+    /** Farben des laufenden Schemas als Vorlage, in der Reihenfolge von OWN_NAMES und deckend. */
+    static int[] currentColors() {
+        return new int[]{BG | 0xFF000000, over(PANEL), over(BTN), ACCENT | 0xFF000000, TEXT | 0xFF000000, MUTED | 0xFF000000};
+    }
+
+    private static int over(int c) { return mix(BG, c, (c >>> 24) / 255f); }
+
+    private static void own(int[] c) {
+        theme(true);
+        BG = c[0];
+        GRAD = new int[]{mix(BG, 0xFFFFFFFF, 0.06f), BG, mix(BG, 0xFF000000, 0.22f)};
+        PANEL = c[1];
+        TILE = c[1];
+        SIDEBAR = alpha(mix(c[1], BG, 0.35f), 0xE0);
+        TILE_LINE = alpha(mix(c[1], c[4], 0.4f), 0x88);
+        BTN = c[2];
+        ACCENT = c[3];
+        TEXT = c[4];
+        MUTED = c[5];
+        ON_ACCENT = on(ACCENT);
+    }
+
+    /** Lesbare Schriftfarbe auf dieser Fläche. */
+    static int on(int c) { return luminance(c) > 0.62f ? 0xFF111111 : 0xFFFFFFFF; }
+
+    /** Dunkle Schrift gewählt? Dann brauchen auch die Dialoge einen hellen Grund. */
+    static boolean light() { return luminance(TEXT) < 0.5f; }
+
+    /** Die weißen Menü-Symbole an eine eigene Schriftfarbe anpassen. */
+    static void tint(android.widget.ImageView v) { if (TEXT != 0xFFFFFFFF && light()) v.setColorFilter(TEXT); }
+
     /** Farbschemata: „classic“ oder Name einer Estuary-Farbdatei (assets/colors/&lt;name&gt;.xml aus KODI). */
     static final String[] SCHEMES = {"defaults", "midnight", "charcoal", "concrete", "teal", "green", "chartreuse", "gold",
-            "orange", "brown", "maroon", "pink", "rose", "violet", "classic"};
+            "orange", "brown", "maroon", "pink", "rose", "violet", "classic", OWN};
     static final String[] SCHEME_NAMES = {"KODI Estuary (Standard)", "Estuary Midnight", "Estuary Charcoal", "Estuary Concrete",
             "Estuary Teal", "Estuary Green", "Estuary Chartreuse", "Estuary Gold", "Estuary Orange", "Estuary Brown",
-            "Estuary Maroon", "Estuary Pink", "Estuary Rose", "Estuary Violet", "Klassisch (dunkel, orange)"};
+            "Estuary Maroon", "Estuary Pink", "Estuary Rose", "Estuary Violet", "Klassisch (dunkel, orange)", "Eigenes (Farben selbst wählen) …"};
     private static String loaded;
 
     static String schemeName(String s) {
@@ -67,6 +102,7 @@ final class Ui {
         if (scheme.equals(loaded)) return;
         loaded = scheme;
         if (scheme.equals("classic")) { theme(false); return; }
+        if (scheme.startsWith(OWN + ":")) { own(Prefs.ownColors(c)); return; }
         theme(true);
         java.util.Map<String, Integer> m = new java.util.HashMap<>();
         readColors(c, "defaults", m);
@@ -214,7 +250,7 @@ final class Ui {
         e.setInputType(inputType);
         e.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
         e.setPadding(dp(c, 14), dp(c, 8), dp(c, 14), dp(c, 8));
-        e.setBackground(focusBg(c, PANEL, kodi ? alpha(mix(GRAD[0], 0xFF000000, 0.3f), 0xCC) : 0xFF24435A, ACCENT));
+        e.setBackground(focusBg(c, PANEL, kodi ? light() ? mix(PANEL, ACCENT, 0.15f) : alpha(mix(GRAD[0], 0xFF000000, 0.3f), 0xCC) : 0xFF24435A, ACCENT));
         e.setImeOptions(EditorInfo.IME_FLAG_NO_EXTRACT_UI | EditorInfo.IME_FLAG_NO_FULLSCREEN | EditorInfo.IME_ACTION_NEXT);
         e.setSelectAllOnFocus(false);
         // Hoch/Runter soll immer das Feld wechseln (sonst springt erst nur der Cursor)

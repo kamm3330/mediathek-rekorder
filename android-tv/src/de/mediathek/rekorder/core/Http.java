@@ -16,14 +16,19 @@ public final class Http {
     private Http() {}
 
     /** Öffnet die Verbindung. from&lt;0: ohne Range; to&lt;0: bis Dateiende. */
-    public static HttpURLConnection open(String method, String url, long from, long to)
+    public static HttpURLConnection open(String method, String url, long from, long to) throws IOException, FatalException {
+        return open(method, url, from, to, TIMEOUT);
+    }
+
+    /** timeout: Wartezeit in ms für Verbindung und Antwort. */
+    public static HttpURLConnection open(String method, String url, long from, long to, int timeout)
             throws IOException, FatalException {
         String u = url;
         for (int i = 0; i < 8; i++) {
             HttpURLConnection c = (HttpURLConnection) new URL(u).openConnection();
             c.setInstanceFollowRedirects(false);
-            c.setConnectTimeout(TIMEOUT);
-            c.setReadTimeout(TIMEOUT);
+            c.setConnectTimeout(timeout);
+            c.setReadTimeout(timeout);
             c.setUseCaches(false);
             c.setRequestMethod(method);
             c.setRequestProperty("User-Agent", "MediathekRekorder/1.0 (Android TV)");

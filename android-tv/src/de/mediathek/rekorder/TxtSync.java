@@ -23,7 +23,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Hält Merkliste und Suchverlauf mit Merkliste.txt / Suchverlauf.txt im Aufnahme-Ordner gleich.
+ * Hält Merkliste und Suchverlauf mit Merkliste.txt / Suchverlauf.txt im Ordner config des Aufnahme-Ordners gleich.
  * Die App arbeitet immer mit ihrer eigenen Kopie; ist der Ordner nicht erreichbar, wird später nachgeholt.
  * Wurde eine Datei von außen geändert (z. B. am PC), übernimmt die App diese Fassung.
  */
@@ -64,6 +64,9 @@ final class TxtSync {
     /** Sofort (bald) abgleichen, z. B. nach Wechsel des Speicherorts. */
     static void sync(Context c) { schedule(c, 500); }
 
+    /** Vor dem Sichern: ausstehende Änderungen sofort schreiben (nicht im UI-Thread aufrufen). */
+    static void flush(Context c) throws Exception { RUN.submit(() -> run(c.getApplicationContext())).get(); }
+
     /** Verzögert im Hintergrund abgleichen; weitere Aufrufe verschieben den Termin (zusammengefasst). */
     private static void schedule(Context ctx, long delay) {
         Context c = ctx.getApplicationContext();
@@ -93,8 +96,8 @@ final class TxtSync {
     private static void run(Context c) {
         if (!Prefs.targetReady(c)) return;
         lastCheck = System.currentTimeMillis();
-        String target = Prefs.targetId(c);
-        try (Store s = Prefs.store(c).open()) {
+        String target = Prefs.targetId(c) + "/config";
+        try (Store s = Prefs.configStore(c).open()) {
             if (!s.dirOk()) throw new IllegalStateException("Aufnahme-Ordner fehlt: " + s.where());
             if (one(c, s, target, WATCH)) fire();
             one(c, s, target, HISTORY);

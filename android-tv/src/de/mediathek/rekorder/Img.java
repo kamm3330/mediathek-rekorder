@@ -70,6 +70,12 @@ final class Img {
         });
     }
 
+    /** Großes Bild zum Drucken (im Hintergrund aufrufen); null = nicht ladbar. */
+    static Bitmap get(String url) {
+        Bitmap b = CACHE.get(url + "#gross");
+        return b != null ? b : url.isEmpty() ? null : fetch(url, BIG);
+    }
+
     private static Bitmap fetch(String url, int maxW) {
         try {
             HttpURLConnection c = Http.open("GET", url, -1, -1);

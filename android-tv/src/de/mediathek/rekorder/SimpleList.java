@@ -25,6 +25,8 @@ final class SimpleList {
 
     final ListView list;
     final List<Row> rows = new ArrayList<>();
+    /** Gewählte Zeile auch ohne Fokus hervorheben. */
+    boolean keep;
     private final Context c;
     private final Adapter adapter = new Adapter();
 
@@ -82,6 +84,9 @@ final class SimpleList {
                 t.setEllipsize(android.text.TextUtils.TruncateAt.END);
                 col.addView(t);
                 TextView s = Ui.text(c, "", 12, Ui.MUTED, false);
+                // auf der farbigen Markierung lesbar, sonst (kein Fokus) wie die anderen Zeilen
+                s.setTextColor(new android.content.res.ColorStateList(new int[][]{{android.R.attr.state_selected}, {}},
+                        new int[]{(Ui.ON_ACCENT & 0xFFFFFF) | 0xCC000000, Ui.MUTED}));
                 s.setMaxLines(2);
                 s.setEllipsize(android.text.TextUtils.TruncateAt.END);
                 col.addView(s);
@@ -93,10 +98,9 @@ final class SimpleList {
             icon.setTextColor(Ui.kodi ? Ui.MUTED : Ui.ACCENT);
             LinearLayout col = (LinearLayout) r.getChildAt(1);
             ((TextView) col.getChildAt(0)).setText(row.title);
+            ((TextView) col.getChildAt(0)).setTextColor(keep && !list.hasFocus() && i == list.getSelectedItemPosition() ? Ui.ACCENT : Ui.TEXT);
             TextView s = (TextView) col.getChildAt(1);
             s.setText(row.sub);
-            boolean marked = i == list.getSelectedItemPosition() && list.hasFocus();
-            s.setTextColor(marked ? (Ui.ON_ACCENT & 0xFFFFFF) | 0xCC000000 : Ui.MUTED); // auf der gelben Markierung lesbar
             s.setVisibility(row.sub.isEmpty() ? View.GONE : View.VISIBLE);
             return r;
         }

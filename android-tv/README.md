@@ -39,7 +39,7 @@ Netzlaufwerk weiter. Auf dem Fernseher wird nichts zwischengespeichert (nur ein 
 - **MAPS**: Kartenarten CyclOSM (Vorgabe), Standard, Radfahrerkarte, Verkehrskarte (`Tiles.java`), Ersatzkarte bei Ausfall; Route für Auto, Fahrrad, zu Fuß
   (`core/Route.java`, routing.openstreetmap.de, höchstens 1 Anfrage je Sekunde). Original-Karten von Thunderforest mit eigenem Schlüssel.
 - **MATH**: Mechanik und Elektrizität (`core/PhysicsTopics.java`), Formelsammlung Physik von fersch.de, wird nicht mitgeliefert.
-- **Drucken**: Knopf in BOOK, Wiki, DICT, MATH, MAPS, Instapaper, Kalender; „Screenshot drucken“ im Druckdialog.
+- **Drucken**: Knopf in Wiki, DICT, MATH, MAPS, Instapaper, Kalender; „Screenshot drucken“ im Druckdialog.
 - **YouTube**: ohne Untertitel, umschaltbar über OK lang.
 
 ## Neu in 3.7
@@ -64,8 +64,6 @@ Netzlaufwerk weiter. Auf dem Fernseher wird nichts zwischengespeichert (nur ein 
 - **Einstellungen exportieren / importieren** (`config/Einstellungen_….json`), Passwörter nur auf Wunsch und verschlüsselt (PBKDF2, AES-256-GCM).
 - **SKY**: Sternenhimmel live für den eigenen Standort, eigene Berechnung (`core/Astro.java`), Zusatzdaten von JPL Horizons (NASA), Ortssuche open-meteo.com.
   Sterndaten: d3-celestial, (c) 2015 Olaf Frohn, BSD-3-Clause (`assets/licenses/d3-celestial.txt`), umgewandelt mit `tools/mksky.py`.
-- **BOOK**: Bücher von projekt-gutenberg.org lesen. Die Texte sind dort nur zum privaten Lesen freigegeben; die App lädt nur die jeweils geöffnete
-  Seite und speichert keine Texte. Vor einer öffentlichen Verbreitung der App beim Anbieter nachfragen.
 
 ## Neu in 3.3.1
 - **YouTube › Meine Abos**: neueste Videos aller abonnierten Kanäle; über den eigenen Kanal (Abos öffentlich) oder `Abos.csv` aus dem Google-Export.

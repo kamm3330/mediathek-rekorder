@@ -73,7 +73,6 @@ Oberfläche im Stil von KODI (Estuary): links eine schmale Leiste, rechts der Be
 | **WEB** | eigene Links aus `web.txt` als Kacheln, auf Wunsch im Vollbild |
 | **SKY** | Sternenhimmel live über dem eigenen Standort |
 | **EARTH** | Sonnensystem in 3D mit Planeten und Monden |
-| **BOOK** | Bücher von projekt-gutenberg.org lesen |
 | **MATH** | Mathematik und Physik zum Ausprobieren, mit Zeichnung und Rechenweg |
 | **CAR** | Sperrungen, Warnungen und Baustellen auf den Autobahnen, mit Karte |
 | **MAPS** | Karte (OpenStreetMap) mit Suche und Route für Auto, Fahrrad und zu Fuß |

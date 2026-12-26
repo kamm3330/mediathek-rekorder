@@ -195,7 +195,7 @@ final class Help {
                             + "Word, Excel usw. werden als einfacher Text gedruckt. Der Drucker muss PDF direkt annehmen.\n\n"
                             + "In die Zwischenablage drucken: statt auf Papier; in Note mit „Einfügen“ als Text oder Bild (DIN A4) einsetzen. Das geht auch ohne Drucker.\n\n"
                             + "Screenshot: im Dialog „Drucken“ den Eintrag „Screenshot drucken“ wählen. Der Dialog schließt, nach 2 Sekunden wird der Bildschirm aufgenommen und gedruckt.\n\n"
-                            + "Einen Knopf „Drucken“ gibt es auch in BOOK, Wiki, DICT, MATH, MAPS, Instapaper und Kalender. Gedruckt wird der angezeigte Text mit Bild, "
+                            + "Einen Knopf „Drucken“ gibt es auch in Wiki, DICT, MATH, MAPS, Instapaper und Kalender. Gedruckt wird der angezeigte Text mit Bild, "
                             + "in MATH Zeichnung, Werte und Erklärung, in MAPS die Karte (mit Route auch die Wegbeschreibung), im Kalender die Ansicht und die Termine."},
             {"SKY (Sternenhimmel)",
                     "Der Sternenhimmel über dem eigenen Standort, live: Sterne, Sternbilder, Milchstraße, Sonne, Mond (mit Phase) und Planeten.\n\n"
@@ -237,10 +237,6 @@ final class Help {
                             + "Radfahrerkarte und Verkehrskarte wie auf openstreetmap.org (Thunderforest) brauchen einen eigenen kostenlosen Schlüssel, einzugeben über den Knopf der Kartenart. "
                             + "Ohne ihn: Standardkarte mit Radrouten von waymarkedtrails.org bzw. ÖPNV-Karte von memomaps.de.\n\n"
                             + "Der Standort gilt gemeinsam für Wetter, SKY, CAR und MAPS.\n\n© OpenStreetMap-Mitwirkende (openstreetmap.org/copyright, ODbL). Suche: Nominatim. Es werden nur die sichtbaren Kartenteile geladen und 7 Tage zwischengespeichert."},
-            {"BOOK (Bücher)",
-                    "Bücher von projekt-gutenberg.org zum Lesen: links Titel, Autoren und Kapitel (1/3), rechts der Text (2/3).\n\n"
-                            + "• Meistgelesen, Titel A–Z, Autoren A–Z oder oben suchen\n• OK auf ein Buch: Kapitel; OK auf ein Kapitel: Vollbild\n"
-                            + "• Im Vollbild am Ende noch einmal ▼: nächstes Kapitel\n• „▶ …“: die zuletzt gelesenen Bücher, weiter beim letzten Kapitel\n\n" + de.mediathek.rekorder.mdk.Gutenberg.TERMS},
             {"Tagesschau",
                     "Meldungen, Videos und Sendungen von tagesschau.de. Kachel wählen, dann links die Liste (1/3), rechts Bild, Text und Video (2/3).\n\n"
                             + "• OK: Video rechts abspielen; noch einmal OK: Vollbild; Zurück: Ende\n"

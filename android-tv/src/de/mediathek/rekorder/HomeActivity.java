@@ -34,19 +34,19 @@ public class HomeActivity extends BaseActivity {
     static final String SECTION = "section";
     static final int TV = 0, LIVE = 1, MEDIATHEK = 2, HBV = 3, EPG = 4, HISTORY = 5, FAV = 6, VIDEO1 = 7, VIDEO2 = 8,
             RADIO = 9, PODCAST = 10, RSS = 11, PICTURES = 12, OFFTIMER = 13, HELP = 14, DLF = 15, INSTAPAPER = 16, PLAYLIST = 17, GAMES = 18, NOTE = 19, APPS = 20,
-            PDF = 21, CHART = 22, WEATHER = 23, WIKI = 24, DLNA = 25, NEWS = 26, CALENDAR = 27, YOUTUBE = 28, MAIL = 29, WEB = 30, SKY = 31, BOOK = 32, MATH = 33, EARTH = 34, DICT = 35, CAR = 36, MAPS = 37, KINO = 38, NATURE = 39, TRANSLATE = 40;
+            PDF = 21, CHART = 22, WEATHER = 23, WIKI = 24, DLNA = 25, NEWS = 26, CALENDAR = 27, YOUTUBE = 28, MAIL = 29, WEB = 30, SKY = 31, MATH = 32, EARTH = 33, DICT = 34, CAR = 35, MAPS = 36, KINO = 37, NATURE = 38, TRANSLATE = 39;
     /** Reihenfolge in der Leiste (die Nummern selbst bleiben gleich, weil der letzte Bereich gemerkt wird). */
     private static final int[] ORDER = {TV, LIVE, HISTORY, MEDIATHEK, FAV, EPG, HBV, KINO, DLNA, VIDEO1, VIDEO2, PLAYLIST, RADIO, DLF, PODCAST, RSS,
-            INSTAPAPER, NOTE, PDF, PICTURES, GAMES, OFFTIMER, HELP, CHART, WEATHER, NATURE, WIKI, DICT, TRANSLATE, NEWS, CALENDAR, YOUTUBE, MAIL, WEB, SKY, EARTH, BOOK, MATH, CAR, MAPS, APPS};
+            INSTAPAPER, NOTE, PDF, PICTURES, GAMES, OFFTIMER, HELP, CHART, WEATHER, NATURE, WIKI, DICT, TRANSLATE, NEWS, CALENDAR, YOUTUBE, MAIL, WEB, SKY, EARTH, MATH, CAR, MAPS, APPS};
     private static final String[] LABELS = {"TV", "Live-TV", "Mediathek", "HBV", "EPG", "Verlauf", "Favoriten", "Video1", "Video2",
             "Radio", "Podcast", "RSS-Feed", "Bilder", "Off-Timer", "Hilfe", "DLF", "Instapaper", "Playlist", "Games", "Note", "Apps",
-            "PDF", "Chart", "Wetter", "Wiki", "DLNA", "Tagesschau", "Kalender", "YouTube", "E-Mail", "WEB", "SKY", "BOOK", "MATH", "EARTH", "DICT", "CAR", "MAPS", "KINO", "Natur", "Übersetzen"};
+            "PDF", "Chart", "Wetter", "Wiki", "DLNA", "Tagesschau", "Kalender", "YouTube", "E-Mail", "WEB", "SKY", "MATH", "EARTH", "DICT", "CAR", "MAPS", "KINO", "Natur", "Übersetzen"};
     private static final int[] ICONS = {R.drawable.ic_tv, R.drawable.ic_live, R.drawable.ic_mediathek, R.drawable.ic_hbv,
             R.drawable.ic_epg, R.drawable.ic_history, R.drawable.ic_fav, R.drawable.ic_video1, R.drawable.ic_video2,
             R.drawable.ic_radio, R.drawable.ic_podcast, R.drawable.ic_rss, R.drawable.ic_pictures, R.drawable.ic_offtimer, R.drawable.ic_help, R.drawable.ic_dlf, R.drawable.ic_instapaper,
             R.drawable.ic_playlist, R.drawable.ic_games, R.drawable.ic_note, R.drawable.ic_apps,
             R.drawable.ic_pdf, R.drawable.ic_chart, R.drawable.ic_weather, R.drawable.ic_wiki, R.drawable.ic_dlna,
-            R.drawable.ic_tagesschau, R.drawable.ic_calendar, R.drawable.ic_youtube, R.drawable.ic_mail, R.drawable.ic_web, R.drawable.ic_sky, R.drawable.ic_book,
+            R.drawable.ic_tagesschau, R.drawable.ic_calendar, R.drawable.ic_youtube, R.drawable.ic_mail, R.drawable.ic_web, R.drawable.ic_sky,
             R.drawable.ic_math, R.drawable.ic_earth, R.drawable.ic_dict, R.drawable.ic_car, R.drawable.ic_maps, R.drawable.ic_kino, R.drawable.ic_nature, R.drawable.ic_translate};
 
     private final Panel[] panels = new Panel[LABELS.length];
@@ -325,7 +325,6 @@ public class HomeActivity extends BaseActivity {
             case MAIL: p = new MailPanel(this); break;
             case WEB: p = new WebPanel(this); break;
             case SKY: p = new SkyPanel(this); break;
-            case BOOK: p = new BookPanel(this); break;
             case MATH: p = new MathPanel(this); break;
             case EARTH: p = new EarthPanel(this); break;
             case DICT: p = new DictPanel(this); break;

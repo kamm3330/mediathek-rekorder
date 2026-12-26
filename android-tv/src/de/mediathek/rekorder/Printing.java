@@ -324,7 +324,7 @@ final class Printing {
     }
 
     /**
-     * Text und Bild drucken (WIKI, BOOK, MATH, MAPS …): erst das PDF erzeugen, damit die Seitenzahl für die Auswahl bekannt ist.
+     * Text und Bild drucken (WIKI, MATH, MAPS …): erst das PDF erzeugen, damit die Seitenzahl für die Auswahl bekannt ist.
      * full = Bild auf einer eigenen ersten Seite, pic bzw. image (Adresse) = Bild über dem Text; alles außer title darf null sein.
      */
     static void document(Activity a, String title, String text, Bitmap full, Bitmap pic, String image) { document(a, title, text, full, pic, image, true); }

@@ -54,7 +54,7 @@ public final class Node {
     public String moreText, moreImage;
     /** Video: schon ermittelte Streams (beim Laden der Details), damit OK nicht noch einmal abfragt. */
     public Film film;
-    /** Freie Angaben des Bereichs (BOOK: Buch und Kapitel). */
+    /** Freie Angaben des Bereichs. */
     public String[] tag;
 
     /** Videos/Audios zu diesem Eintrag, die im rechten Bereich laufen können (Tagesschau, YouTube); evtl. erst nach „more“ bekannt. */

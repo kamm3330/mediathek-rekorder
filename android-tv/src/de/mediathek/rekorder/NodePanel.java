@@ -58,14 +58,14 @@ class NodePanel extends Panel {
     float listWeight;
     /** Videos im rechten Bereich abspielen (Tagesschau, YouTube): OK startet dort, noch einmal OK = Vollbild. */
     boolean inline;
-    /** Vollbild: am Textende mit ▼ zum nächsten Eintrag weiterlesen (BOOK). */
+    /** Vollbild: am Textende mit ▼ zum nächsten Eintrag weiterlesen. */
     boolean nextAtEnd;
     /** Eintrag wird angezeigt (auch noch einmal, sobald sein Text geladen ist). */
     java.util.function.Consumer<Node> onShow;
     /** Zusätzlicher Knopf vor A− und Aktion dazu, auch per OK lang (E-Mail: Löschen). */
     String extraLabel;
     java.util.function.Consumer<Node> onExtra;
-    /** Knopf „Drucken“: angezeigten Artikel bzw. Eintrag drucken (Wiki, DICT, BOOK, Instapaper). */
+    /** Knopf „Drucken“: angezeigten Artikel bzw. Eintrag drucken (Wiki, DICT, Instapaper). */
     boolean printable;
     /** Logo der Quelle in der Hinweiszeile (KINO: TMDb), 0 = keines. */
     int logo;

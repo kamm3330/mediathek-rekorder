@@ -272,9 +272,9 @@ final class Help {
             {"WEB",
                     "Links aus der Datei web.txt im Ordner config als Kacheln mit dem Symbol der Webseite:\n\n"
                             + "    Tagesschau=https://www.tagesschau.de/\n    Name=Adresse | Symbol-Adresse\n\n"
-                            + "OK öffnet die Seite im Browser des Geräts (z. B. ReelBrowser). Sind mehrere installiert: Knopf „Browser“ unten rechts.\n\n"
-                            + "Haken „Fullscreen“ unten rechts: die Seite füllt den ganzen Bildschirm. Sie öffnet sich dann in der App selbst, weil sich fremde Browser nicht von außen auf Vollbild schalten lassen. "
-                            + "▲▼ scrollen, ◄ ► Links, OK öffnen, Menü: Schriftgröße, Zurück: vorige Seite bzw. schließen."},
+                            + "OK öffnet die Seite immer im installierten Browser des Geräts (z. B. Firefox oder ReelBrowser). Sind mehrere installiert: Knopf „Browser“ unten rechts.\n\n"
+                            + "Haken „Fullscreen“ unten rechts: der Browser zeigt die Seite ohne Tabs und Adressfeld, nur mit einer schmalen Titelzeile; sie verschwindet beim Wischen bzw. Scrollen mit Maus oder Touch. "
+                            + "Das können z. B. Firefox und Chrome, ReelBrowser nicht. Zurück führt wieder zur App."},
             {"Chart",
                     "Kurse von Indizes, Rohstoffen, Euro und Bitcoin. Zeiträume: 1T, 1W, 1M, 3M, 6M, 1J, 2J.\n\n"
                             + "▲▼ Wert wählen, ► in den Chart (◄ ► Cursor, ▲ Zeitraum), OK: Vollbild.\n"

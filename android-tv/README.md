@@ -15,6 +15,15 @@ Netzlaufwerk weiter. Auf dem Fernseher wird nichts zwischengespeichert (nur ein 
   gleichen Namens (96×96) hineinlegen
 - Aufnahmen: oben laufende Aufnahmen, darunter die 150 neuesten .mp4/.ts aus dem Zielordner, OK = Abspielen
 
+## Neu in 3.9.2
+
+- **WEB**: Haken „Fullscreen“ für den installierten Browser: Seite ohne Tabs und Adressfeld (Custom Tab; Firefox, Chrome …).
+
+## Neu in 3.9.1
+
+- **WEB**: Links öffnen immer im installierten Browser des Geräts; die eigene Anzeige in der App ist entfallen.
+- Kacheln ragen nicht mehr in die Fußzeile.
+
 ## Neu in 3.9
 
 - **Natur** neu: heimische Tiere, Pflanzen und Pilze in Deutschland (18 Gruppen, Suche mit deutschen Namen) mit Foto, Beschreibung, Jahreszeit und Tierstimmen; wahlweise ganz Deutschland oder 30 km um den Standort, ganzes Jahr oder jetziger Monat. Quellen: iNaturalist und deutsche Wikipedia, ohne Schlüssel. Ersetzt freepublicapis.com.

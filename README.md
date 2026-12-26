@@ -11,7 +11,7 @@ Android TV app and Linux version. UI language: German.*
 
 ## Downloads
 
-Android: [**neueste Version (3.9)**](../../releases/latest) · Linux-AppImages: [Release 3.3.1](../../releases/tag/v3.3.1) · ältere Linux-Pakete (.deb): [Release 2.2](../../releases/tag/v2.2)
+Android: [**neueste Version (3.9.2)**](../../releases/latest) · Linux-AppImages: [Release 3.3.1](../../releases/tag/v3.3.1) · ältere Linux-Pakete (.deb): [Release 2.2](../../releases/tag/v2.2)
 
 | Datei | Für |
 |---|---|
@@ -70,7 +70,7 @@ Oberfläche im Stil von KODI (Estuary): links eine schmale Leiste, rechts der Be
 | **Kalender** | Woche, Monat, Jahr; Feiertage je Bundesland und eigene Kalender (.ics) |
 | **YouTube** | Rubriken, Suche, Kanäle und eigene Abos ¹ |
 | **E-Mail** | die neuesten E-Mails per IMAP lesen und löschen, mit PIN geschützt |
-| **WEB** | eigene Links aus `web.txt` als Kacheln, auf Wunsch im Vollbild |
+| **WEB** | eigene Links aus `web.txt` als Kacheln, öffnen im installierten Browser, auf Wunsch ohne Tabs und Adressfeld |
 | **SKY** | Sternenhimmel live über dem eigenen Standort |
 | **EARTH** | Sonnensystem in 3D mit Planeten und Monden |
 | **MATH** | Mathematik und Physik zum Ausprobieren, mit Zeichnung und Rechenweg |

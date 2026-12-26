@@ -58,6 +58,8 @@ final class TileGrid {
         grid.setDrawSelectorOnTop(false);
         grid.setClipToPadding(false);
         grid.setPadding(Ui.dp(c, 4), Ui.dp(c, 4), Ui.dp(c, 4), Ui.dp(c, 4));
+        int out = Ui.dp(c, 20); // Kacheln dürfen seitlich und oben überstehen (Fokus), aber nicht in die Fußzeile ragen
+        grid.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> v.setClipBounds(new android.graphics.Rect(-out, -out, r - l + out, b - t)));
         grid.setAdapter(adapter);
         grid.setNextFocusRightId(grid.getId());
         grid.setOnItemClickListener((p, v, i, id) -> { if (i < tiles.size() && tiles.get(i).click != null) tiles.get(i).click.run(); });

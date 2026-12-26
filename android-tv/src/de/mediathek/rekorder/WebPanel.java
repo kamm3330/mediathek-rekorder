@@ -29,7 +29,7 @@ final class WebPanel extends Panel {
     private final ExecutorService icons = Executors.newFixedThreadPool(3);
     private TileGrid g;
     private Button browser, reload;
-    /** Haken „Fullscreen“: Seite ohne Leisten in der App (fremde Browser lassen sich nicht von außen auf Vollbild schalten). */
+    /** Haken „Fullscreen“: der installierte Browser zeigt die Seite ohne Tabs und Adressfeld (Custom Tab, z. B. Firefox, Chrome). */
     private CheckBox full;
     private boolean loaded, wantGrid;
     private int gen;
@@ -51,20 +51,20 @@ final class WebPanel extends Panel {
         reload.setTextSize(12);
         foot.addView(reload, Ui.lp(a, -2, -2, 0, 0, 0, 0, 0));
         full = new CheckBox(a);
-        full.setText("Fullscreen");
         full.setTextSize(12);
-        full.setTextColor(new android.content.res.ColorStateList(new int[][]{{android.R.attr.state_focused}, {}}, new int[]{Ui.ON_ACCENT, Ui.TEXT}));
-        full.setButtonTintList(new android.content.res.ColorStateList(new int[][]{{android.R.attr.state_focused}, {}}, new int[]{Ui.ON_ACCENT, Ui.TEXT}));
+        android.content.res.ColorStateList c = new android.content.res.ColorStateList(new int[][]{{android.R.attr.state_focused}, {-android.R.attr.state_enabled}, {}},
+                new int[]{Ui.ON_ACCENT, Ui.MUTED, Ui.TEXT});
+        full.setTextColor(c);
+        full.setButtonTintList(c);
         full.setBackground(Ui.focusBg(a, Ui.BTN, Ui.ACCENT, 0));
         full.setPadding(Ui.dp(a, 6), 0, Ui.dp(a, 14), 0);
         full.setMinHeight(Ui.dp(a, 44));
         full.setChecked(Prefs.sp(a).getBoolean("webFull", false));
-        full.setOnCheckedChangeListener((v, on) -> {
-            Prefs.sp(a).edit().putBoolean("webFull", on).apply();
-            showBrowser();
-        });
+        full.setOnCheckedChangeListener((v, on) -> Prefs.sp(a).edit().putBoolean("webFull", on).apply());
         foot.addView(full, Ui.lp(a, -2, -2, 0, 8, 0, 0, 0));
-        Ui.trapEnds(browser, full);
+        browser.setNextFocusLeftId(browser.getId());
+        full.setId(View.generateViewId());
+        full.setNextFocusRightId(full.getId());
         p.addView(foot, Ui.lp(a, -1, -2, 0, 0, 5, 0, 0));
         return p;
     }
@@ -171,8 +171,17 @@ final class WebPanel extends Panel {
 
     private void showBrowser() {
         ResolveInfo b = current(browsers());
-        browser.setEnabled(!full.isChecked());
         browser.setText("Browser: " + (b == null ? "keiner" : b.loadLabel(a.getPackageManager())));
+        boolean can = b != null && canFull(b.activityInfo.packageName);
+        if (!can && full.hasFocus()) reload.requestFocus();
+        full.setEnabled(can);
+        full.setFocusable(can);
+        full.setText(can || b == null ? "Fullscreen" : "Fullscreen (kann dieser Browser nicht)");
+        reload.setNextFocusRightId(can ? full.getId() : reload.getId());
+    }
+
+    private boolean canFull(String pkg) {
+        return a.getPackageManager().resolveService(new Intent("android.support.customtabs.action.CustomTabsService").setPackage(pkg), 0) != null;
     }
 
     private void pickBrowser() {
@@ -191,12 +200,18 @@ final class WebPanel extends Panel {
     }
 
     private void open(String url) {
-        if (full.isChecked()) { WebActivity.openFull(a, url); return; }
         ResolveInfo b = current(browsers());
         if (b == null) { noBrowser(); return; }
         try {
-            a.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE)
-                    .setPackage(b.activityInfo.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE).setPackage(b.activityInfo.packageName);
+            if (full.isChecked() && canFull(b.activityInfo.packageName)) {
+                android.os.Bundle x = new android.os.Bundle();
+                x.putBinder("android.support.customtabs.extra.SESSION", null); // so verlangt es die Schnittstelle, auch ohne Sitzung
+                i.putExtras(x).putExtra("android.support.customtabs.extra.ENABLE_URLBAR_HIDING", true);
+            } else {
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            }
+            a.startActivity(i);
         } catch (RuntimeException e) {
             Toast.makeText(a, "Der Browser lässt sich nicht starten", Toast.LENGTH_LONG).show();
         }

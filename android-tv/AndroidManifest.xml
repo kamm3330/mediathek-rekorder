@@ -2,8 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="de.mediathek.rekorder"
     android:installLocation="auto"
-    android:versionCode="33"
-    android:versionName="3.9">
+    android:versionCode="35"
+    android:versionName="3.9.2">
 
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34" />
 
@@ -25,6 +25,7 @@
 
     <!-- Ab Android 11 nötig, damit „Apps“ die anderen Apps sieht -->
     <queries>
+        <intent><action android:name="android.support.customtabs.action.CustomTabsService" /></intent>
         <intent><action android:name="android.intent.action.MAIN" /></intent>
         <!-- „WEB“: installierte Browser finden -->
         <intent>

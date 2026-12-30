@@ -9,7 +9,7 @@ import java.util.List;
 final class Help {
     private Help() {}
 
-    private static final String AUTHOR = "kamm3330", BUILT = "26. Dezember 2026";
+    private static final String AUTHOR = "kamm3330", BUILT = "27. Dezember 2026";
 
     private static final String[][] TOPICS = {
             {"Bedienung allgemein",
@@ -22,6 +22,35 @@ final class Help {
                             + "Oben in der Leiste: Ein/Aus (App beenden), Zahnrad (Einstellungen), Lupe (Mediathek; OK oder ►: ins Suchfeld).\n"
                             + "Oben rechts: Statuszeile des Bereichs und die Uhr.\n\n"
                             + "Die App startet im zuletzt benutzten Bereich."},
+            {"Menü links anordnen",
+                    "Einstellungen (Zahnrad) → „Menü links“ zeigt alle Menüpunkte der linken Leiste:\n\n"
+                            + "• OK: Haken setzen (sichtbar) oder entfernen (ausgeblendet)\n"
+                            + "• OK lang: Menüpunkt aufnehmen, mit ▲▼ verschieben, mit OK ablegen\n"
+                            + "• Kanal ▲▼: 8 Zeilen auf einmal\n"
+                            + "• ► zu den Knöpfen „Alle einblenden“ und „Übliche Reihenfolge“\n\n"
+                            + "Änderungen gelten sofort. Zahnrad und Lupe bleiben immer sichtbar, mindestens ein Menüpunkt auch. Ausgeblendete Bereiche behalten ihre Einstellungen."},
+            {"Bildschirmschoner",
+                    "Startet, wenn in der App einige Minuten keine Taste gedrückt wurde (Vorgabe: 5 Minuten, „Bunte Vierecke“). Einstellungen → „Schoner“:\n\n"
+                            + "• Bildschirmschoner: Bunte Vierecke, Matrix, Sternenflug, Röhren, Linien, Labyrinth, Spirograph, Feuerwerk, Plasma, Uhr, Diashow (Bilder-Ordner), Schwarz oder Zufall\n"
+                            + "• Nach XScreenSaver: Abstractile, BinaryRing, BoxFit, CloudLife, Coral, CubicGrid, Deco, EtruscanVenus, Euler2D, FadePlot, Flame, FluidBalls, Flurry, Galaxy, GLMatrix, Halftone, Halo, HexaDrop, Interaggregate, Moire, Squiral, StarWars (mit Schlagzeilen der Tagesschau), Substrate, Thornbird\n"
+                            + "• Starten: aus oder nach 1 bis 60 Minuten\n"
+                            + "• Bunte Vierecke: Farben und Muster, darunter die Sets 1–3 aus der App „Bunte Vierecke“\n"
+                            + "• Vorschau\n\n"
+                            + "Eine beliebige Taste beendet ihn, ohne darunter etwas auszulösen; die Lautstärke-Tasten wirken normal weiter. Radio und andere Töne laufen weiter.\n\n"
+                            + "Er startet nicht, solange ein Video oder eine Diashow läuft oder ein Fenster bzw. die Tastatur offen ist. Bei angehaltenem Film startet er. "
+                            + "Außerhalb dieser App gilt weiter der Bildschirmschoner von Google TV."},
+            {"HAOS (Home Assistant)",
+                    "Schaltet Geräte aus Home Assistant ein und aus: Licht, Schalter, Rollläden, Heizung, Szenen, Skripte …\n\n"
+                            + "• OK: ein/aus (Szenen, Skripte, Tasten: auslösen)\n"
+                            + "• OK lang: Favorit (steht dann vorn), Helligkeit, Rollladen auf/zu/Stopp\n"
+                            + "• Oben: nach Raum, Favoriten oder Geräteart filtern\n"
+                            + "• Der Zustand wird alle 5 Sekunden neu gelesen\n\n"
+                            + "Einrichten: In Home Assistant im Profil unter „Sicherheit“ ein langlebiges Zugangstoken erstellen und in die Datei HAOS.txt im Ordner config schreiben:\n\n"
+                            + "    Adresse=http://homeassistant.local:8123\n    Token=eyJ…\n\n"
+                            + "Dann HAOS → „Token aus der Datei HAOS.txt laden“. Danach steht der Token verschlüsselt auf dem Gerät und die Datei kann gelöscht werden. "
+                            + "Ändern: Einstellungen → „Home Assistant (HAOS)“.\n\n"
+                            + "Die App spricht direkt mit der REST-Schnittstelle von Home Assistant, ein eigener Proxy ist nicht nötig; die Adresse eines Proxys geht aber auch (…/pfad/api). "
+                            + "Räume erscheinen nur mit dem Token eines Administrators. Schlösser und Alarmanlagen zeigt die App absichtlich nicht."},
             {"TV (Enigma2-Receiver)",
                     "Zeigt den Enigma2-Receiver (OpenWebif), einzurichten unter Einstellungen → „Enigma2-Receiver (TV)“.\n\n"
                             + "Kategorien:\n"
@@ -319,6 +348,7 @@ final class Help {
                             + "• Merkliste.txt – Favoriten\n"
                             + "• web.txt – Name=URL (| Symbol-URL)\n"
                             + "• Kalender.txt – Name=URL oder Datei.ics (| Farbe)\n"
+                            + "• HAOS.txt – Zugang zu Home Assistant (nur zum Einlesen, danach löschen)\n"
                             + "• Einstellungen_….json – exportierte Einstellungen\n\n"
                             + "Bis Version 3.3 lagen die Dateien direkt im Aufnahme-Ordner. Sie werden beim ersten Zugriff nach config kopiert; "
                             + "danach zählt nur noch die Datei in config. Die alten Dateien bleiben liegen und dürfen gelöscht werden, wenn alle Geräte die neue Version haben.\n\n"

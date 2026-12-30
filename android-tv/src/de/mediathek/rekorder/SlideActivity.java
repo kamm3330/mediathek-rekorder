@@ -10,7 +10,7 @@ import java.util.Collections;
 import java.util.List;
 
 /** Vollbild-Diashow aus dem Menü „Bilder“. OK: Pause, ◄ ►: Bild zurück/vor, ▼: Bildwechsel-Zeit, Zurück: Ende. */
-public class SlideActivity extends BaseActivity {
+public class SlideActivity extends BaseActivity implements ScreenSaver.Host {
     /** Bilderliste vom Menü „Bilder“ (zu groß für ein Intent). */
     static List<Pics.Entry> pending = Collections.emptyList();
     static int pendingStart;
@@ -19,6 +19,8 @@ public class SlideActivity extends BaseActivity {
     private SlideView show;
 
     @Override protected boolean keepsScreenOn() { return true; }
+
+    @Override public boolean saverAllowed() { return show.paused(); }
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);

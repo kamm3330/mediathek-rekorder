@@ -36,7 +36,7 @@ public class ConfigActivity extends BaseActivity {
     /** Lokal speichern erst ab so viel freiem Platz. */
     private static final long MIN_LOCAL = 2_000_000_000L;
     private Button bTest, bShow, bDir, bAd, bTarget, bPlayer, bDrive2, bSort, bUrls, bE2, bChannel, bTheme, bFont, bHbvImg, bRss,
-            bPics, bSlide, bLists, bDocs1, bDocs2, bWeather, bMail, bMailPin, bYoutube, bTmdb, bPlace, bPrinter;
+            bPics, bSlide, bLists, bDocs1, bDocs2, bWeather, bMail, bMailPin, bYoutube, bTmdb, bPlace, bPrinter, bMenu, bSaver, bHaos;
     /** Seite für Netzlaufwerk 2? */
     private boolean two;
     /** 1 = Aufnahmen, 2 = Netzlaufwerk 2, 3 = Bilder, 4 = Playlisten. */
@@ -135,6 +135,14 @@ public class ConfigActivity extends BaseActivity {
 
     /** Knöpfe, die sofort gelten (nur Seite für Netzlaufwerk 1). */
     private void moreRows(LinearLayout form) {
+        LinearLayout more0 = Ui.row(this);
+        bMenu = Ui.button(this, "", () -> MenuBar.edit(this, this::showMore));
+        more0.addView(bMenu, Ui.lp(this, 0, -2, 1, 0, 0, 10, 0));
+        bSaver = Ui.button(this, "", () -> ScreenSaver.settings(this, this::showMore));
+        more0.addView(bSaver, Ui.lp(this, 0, -2, 1, 0, 0, 0, 0));
+        Ui.trapEnds(bMenu, bSaver);
+        form.addView(more0, Ui.lp(this, -1, -2, 0, 0, 12, 0, 0));
+
         LinearLayout more = Ui.row(this);
         bTarget = Ui.button(this, "", this::pickTarget);
         more.addView(bTarget, Ui.lp(this, 0, -2, 1.4f, 0, 0, 10, 0));
@@ -256,6 +264,12 @@ public class ConfigActivity extends BaseActivity {
         Ui.trapEnds(bPlace, bPrinter);
         form.addView(more14, Ui.lp(this, -1, -2, 0, 0, 10, 0, 0));
 
+        LinearLayout more16 = Ui.row(this); // Menü „HAOS“
+        bHaos = Ui.button(this, "", () -> HaosPanel.settings(this, this::showMore));
+        more16.addView(bHaos, Ui.lp(this, 0, -2, 1, 0, 0, 0, 0));
+        Ui.trapEnds(bHaos, bHaos);
+        form.addView(more16, Ui.lp(this, -1, -2, 0, 0, 10, 0, 0));
+
         LinearLayout more15 = Ui.row(this);
         Button bExport = Ui.button(this, "Alles speichern (Datei) …", () -> Backup.export(this));
         more15.addView(bExport, Ui.lp(this, 0, -2, 1, 0, 0, 10, 0));
@@ -272,6 +286,9 @@ public class ConfigActivity extends BaseActivity {
     }
 
     private void showMore() {
+        bMenu.setText("Menü links: " + MenuBar.summary(this) + " …");
+        bSaver.setText("Schoner: " + ScreenSaver.summary(this) + " …");
+        bHaos.setText("Home Assistant (HAOS): " + (HaosPanel.ready(this) ? HaosPanel.url(this).replaceFirst("^https?://", "") : "einrichten") + " …");
         bAd.setText(Prefs.hideAd(this) ? "Hörfassungen: aus" : "Hörfassungen: an");
         bTarget.setText("Aufnahmen speichern: " + (Prefs.local(this) ? "LOKAL" : "NETZ"));
         bPlayer.setText("Videoplayer: " + (Prefs.internalPlayer(this) ? "INTERN" : "VLC"));

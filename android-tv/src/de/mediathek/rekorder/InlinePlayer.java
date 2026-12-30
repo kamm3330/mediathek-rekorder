@@ -6,7 +6,6 @@ import android.os.Handler;
 import android.os.Looper;
 import android.view.Gravity;
 import android.view.KeyEvent;
-import android.view.SurfaceView;
 import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.JavascriptInterface;
@@ -50,6 +49,9 @@ final class InlinePlayer {
     InlinePlayer(HomeActivity a) { this.a = a; }
 
     boolean active() { return media != null; }
+
+    /** Läuft gerade ein Video (nicht angehalten)? Bei YouTube unbekannt, daher ja. */
+    boolean running() { return media != null && (web != null || exo != null && exo.getPlayWhenReady() && exo.getPlaybackState() != androidx.media3.common.Player.STATE_ENDED); }
 
     boolean full() { return full; }
 
@@ -151,11 +153,11 @@ final class InlinePlayer {
 
     private void exo(String url) {
         PlayerActivity.AspectFrame frame = new PlayerActivity.AspectFrame(a);
-        SurfaceView surface = new SurfaceView(a);
+        View surface = PlayerActivity.videoView(a);
         frame.addView(surface, new FrameLayout.LayoutParams(-1, -1));
         video.addView(frame, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
         exo = PlayerActivity.newPlayer(a);
-        exo.setVideoSurfaceView(surface);
+        PlayerActivity.showOn(exo, surface);
         exo.addListener(new androidx.media3.common.Player.Listener() {
             @Override public void onVideoSizeChanged(VideoSize s) {
                 if (s.width > 0 && s.height > 0) frame.setRatio(s.width * s.pixelWidthHeightRatio / s.height);

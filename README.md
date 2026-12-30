@@ -1,17 +1,16 @@
 # Mediathek Rekorder
 
+**Deutsch** · [English](README.en.md)
+
 Filme aus den Mediatheken (ARD, ZDF, ARTE, 3sat …) suchen, ansehen und **direkt aufs Netzlaufwerk (SFTP/SSHFS) aufnehmen** –
 komplett mit der Fernbedienung bedienbar. Dazu Live-TV, Enigma2-Receiver (Programm, Aufnahmen, Timer), Radio, Podcasts,
 RSS-Feeds und Bilder-Diashow.
-
-*Search, watch and record German public-broadcaster media libraries straight to a network drive (SFTP) – remote-control friendly.
-Android TV app and Linux version. UI language: German.*
 
 ![Android TV](docs/android-tv.png)
 
 ## Downloads
 
-Android: [**neueste Version (3.9.2)**](../../releases/latest) · Linux-AppImages: [Release 3.3.1](../../releases/tag/v3.3.1) · ältere Linux-Pakete (.deb): [Release 2.2](../../releases/tag/v2.2)
+Android: [**neueste Version (4.1.1)**](../../releases/latest) · Linux-AppImages: [Release 3.3.1](../../releases/tag/v3.3.1) · ältere Linux-Pakete (.deb): [Release 2.2](../../releases/tag/v2.2)
 
 | Datei | Für |
 |---|---|
@@ -29,7 +28,7 @@ enthalten. Auf dem Raspberry Pi zusätzlich empfohlen: `sudo apt install mpv`. M
 
 **Linux (.deb, alte Oberfläche 1.0.x):** `sudo apt install ./mediathek-rekorder_*_amd64.deb` – zieht Java und mpv automatisch nach.
 
-## Android TV (Version 3.x) – Funktionen
+## Android TV (Version 4.x) – Funktionen
 
 Oberfläche im Stil von KODI (Estuary): links eine schmale Leiste, rechts der Bereich, oben rechts die Uhr.
 
@@ -76,12 +75,16 @@ Oberfläche im Stil von KODI (Estuary): links eine schmale Leiste, rechts der Be
 | **MATH** | Mathematik und Physik zum Ausprobieren, mit Zeichnung und Rechenweg |
 | **CAR** | Sperrungen, Warnungen und Baustellen auf den Autobahnen, mit Karte |
 | **MAPS** | Karte (OpenStreetMap) mit Suche und Route für Auto, Fahrrad und zu Fuß |
+| **HAOS** | Geräte aus Home Assistant anzeigen und schalten ¹ |
 | **Apps** | die auf dem Gerät installierten Apps starten |
 
 ¹ braucht einen eigenen, kostenlosen Zugangsschlüssel. Über der Leiste: Ausschalten, Einstellungen und Suche.
 
 ### Außerdem
 
+- **Menü links** anordnen und Menüpunkte ausblenden (Einstellungen → „Menü links“).
+- **Bildschirmschoner** (Einstellungen → „Schoner“): über 30 Stück, darunter 24 in Java nachgeschriebene nach XScreenSaver.
+- Videos drehen sich auf gedrehten Bildschirmen mit.
 - Einstellungen: Netzlaufwerke, Farbschemata aus KODI Estuary, Schriftgröße der ganzen App, Player intern/VLC u. v. m.
 - **Drucken** im Netz (IPP/AirPrint) oder in die Zwischenablage für Note.
 - **Alles speichern / Alles laden**: Einstellungen, Schlüssel, Notizen und Listen in einer mit Passwort verschlüsselten Datei.

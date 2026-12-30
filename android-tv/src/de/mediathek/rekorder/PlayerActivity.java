@@ -48,7 +48,7 @@ import java.util.Locale;
  * Eigener Player (ExoPlayer) mit Bedienung per Fernbedienung. Spult auch in .ts-Dateien und HLS-Streams genau,
  * wo VLC oft nicht kann. ◄ ► spulen (halten = schneller), OK Pause, ▲ Info, ▼ Menü, 0–9 Sprung, Zurück Ende.
  */
-public class PlayerActivity extends Activity {
+public class PlayerActivity extends Activity implements ScreenSaver.Host {
     private static final String URL = "url", TITLE = "title", KEY = "key", LOGO = "logo", QUEUE = "queue";
     private static final long HIDE_AFTER = 4000, SEEK_DELAY = 700;
 
@@ -71,7 +71,7 @@ public class PlayerActivity extends Activity {
     private ExoPlayer player;
     private String url, title, key;
     private AspectFrame frame;
-    private SurfaceView surface;
+    private View surface;
     private LinearLayout bar;
     private TextView tTime, tDur, tCenter, tSubs;
     private ProgressBar progress;
@@ -112,7 +112,7 @@ public class PlayerActivity extends Activity {
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(Color.BLACK);
         frame = new AspectFrame(this);
-        surface = new SurfaceView(this);
+        surface = videoView(this);
         frame.addView(surface, new FrameLayout.LayoutParams(-1, -1));
         root.addView(frame, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
         slides = new SlideView(this);
@@ -241,6 +241,24 @@ public class PlayerActivity extends Activity {
         });
     }
 
+    @Override protected void onResume() {
+        super.onResume();
+        ScreenSaver.resumed(this);
+    }
+
+    @Override protected void onPause() {
+        super.onPause();
+        ScreenSaver.paused(this);
+    }
+
+    /** Bildschirmschoner nur bei angehaltenem oder beendetem Film und über dem stehenden Radio-Logo. */
+    @Override public boolean saverAllowed() {
+        if (player == null) return false;
+        if (audioOnly) return slides.getVisibility() != View.VISIBLE;
+        int st = player.getPlaybackState();
+        return !player.getPlayWhenReady() || st == androidx.media3.common.Player.STATE_ENDED || st == androidx.media3.common.Player.STATE_IDLE;
+    }
+
     @Override protected void onStop() {
         super.onStop();
         itemGen++; // laufendes Ermitteln eines Titels verwerfen
@@ -267,7 +285,7 @@ public class PlayerActivity extends Activity {
             if (pos > 0) Toast.makeText(this, "Fortgesetzt bei " + time(pos) + "  ·  ▼ Menü: Von vorn", Toast.LENGTH_LONG).show();
         }
         player = newPlayer(this);
-        player.setVideoSurfaceView(surface);
+        showOn(player, surface);
         player.addListener(listener);
         MediaSource src = source(url);
         if (pos > 0) player.setMediaSource(src, pos);
@@ -275,6 +293,21 @@ public class PlayerActivity extends Activity {
         player.prepare();
         player.setPlayWhenReady(true);
         showBar();
+    }
+
+    /**
+     * Bildfläche für Videos. Üblich ist die eigene Videoebene des Geräts (SurfaceView, am schnellsten). Ist der Bildschirm in
+     * Android gedreht (z. B. um 180° an der Decke), dreht diese Ebene bei manchen Boxen (Amlogic) nicht mit und das Bild steht
+     * auf dem Kopf. Dann wird das Video wie die übrige Oberfläche gezeichnet (TextureView) und dreht sich mit.
+     */
+    static View videoView(Activity a) {
+        boolean turned = a.getWindowManager().getDefaultDisplay().getRotation() != android.view.Surface.ROTATION_0;
+        return turned ? new android.view.TextureView(a) : new SurfaceView(a);
+    }
+
+    static void showOn(ExoPlayer p, View v) {
+        if (v instanceof android.view.TextureView) p.setVideoTextureView((android.view.TextureView) v);
+        else p.setVideoSurfaceView((SurfaceView) v);
     }
 
     /** Player mit den Einstellungen der App (auch für den Ton im Hintergrund). */
@@ -505,6 +538,7 @@ public class PlayerActivity extends Activity {
     // ------------------------------------------------------------------ Tasten
 
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
+        ScreenSaver.touch();
         int k = e.getKeyCode(), rc = e.getRepeatCount();
         boolean down = e.getAction() == KeyEvent.ACTION_DOWN, first = down && rc == 0;
         if (queue != null) { // Playlist: Titel wechseln, auch während der nächste noch lädt

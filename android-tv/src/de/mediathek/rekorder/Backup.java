@@ -45,14 +45,14 @@ final class Backup {
 
     static final String PREFIX = "Einstellungen_", SUFFIX = ".json";
     /** Verschlüsselt gespeicherte Werte. */
-    private static final List<String> SECRET = Arrays.asList("pass", "d2_pass", "d3_pass", "d4_pass", "d5_pass", "d6_pass", "e2Pass", "instapaper", "youtubeKey", "mailPass", "tmdbKey", "thunderforestKey", "mailPin");
+    private static final List<String> SECRET = Arrays.asList("pass", "d2_pass", "d3_pass", "d4_pass", "d5_pass", "d6_pass", "e2Pass", "instapaper", "youtubeKey", "mailPass", "tmdbKey", "thunderforestKey", "haosToken", "mailPin");
     /** Gehört nur zu diesem Gerät bzw. ist ein laufender Vorgang und keine Einstellung. */
     private static final Set<String> SKIP = new HashSet<>(Arrays.asList("playSecret", "askedNotify", "sleepOn", "sleepAt", "sleepEnd", "mailPinBad", "mailPinWait"));
     /** Gleicht TxtSync mit den Textdateien ab: nur laden, wenn auf dem Gerät noch nichts steht. */
     private static final Set<String> SYNCED = new HashSet<>(Arrays.asList("merkliste", "history"));
     /** Zugang: Server, Benutzer, Passwort. Ein altes Passwort darf nicht an einen anderen Server gehen. */
     private static final String[][] LOGIN = {{"host", "user", "pass"}, {"d2_host", "d2_user", "d2_pass"}, {"d3_host", "d3_user", "d3_pass"}, {"d4_host", "d4_user", "d4_pass"},
-            {"d5_host", "d5_user", "d5_pass"}, {"d6_host", "d6_user", "d6_pass"}, {"e2Host", "e2User", "e2Pass"}, {"mailHost", "mailUser", "mailPass"}};
+            {"d5_host", "d5_user", "d5_pass"}, {"d6_host", "d6_user", "d6_pass"}, {"e2Host", "e2User", "e2Pass"}, {"mailHost", "mailUser", "mailPass"}, {"haosUrl", "haosUrl", "haosToken"}};
 
     private static boolean skip(String k) { return SKIP.contains(k) || k.startsWith("mtime.") || k.startsWith("dirty."); }
 

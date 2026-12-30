@@ -135,6 +135,7 @@ public class WebActivity extends BaseActivity {
     }
 
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
+        ScreenSaver.touch();
         if (web == null || e.getAction() != KeyEvent.ACTION_DOWN) return super.dispatchKeyEvent(e);
         if (video != null) {
             if (e.getKeyCode() == KeyEvent.KEYCODE_BACK) { closeVideo(); return true; }

@@ -25,6 +25,12 @@ public class BaseActivity extends Activity {
     @Override protected void onPause() {
         super.onPause();
         AudioService.unlisten(audioListener);
+        ScreenSaver.paused(this);
+    }
+
+    @Override public void onUserInteraction() {
+        super.onUserInteraction();
+        ScreenSaver.touch();
     }
 
     @Override protected void attachBaseContext(Context base) {
@@ -53,6 +59,7 @@ public class BaseActivity extends Activity {
         super.onResume();
         AudioService.listen(audioListener);
         audioChanged();
+        ScreenSaver.resumed(this);
         if (!Prefs.schemeKey(this).equals(builtScheme) || Prefs.fontPercent(this) != builtFont) recreate();
     }
 }

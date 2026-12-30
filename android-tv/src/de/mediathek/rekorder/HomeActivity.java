@@ -30,28 +30,31 @@ import de.mediathek.rekorder.mdk.Mdk;
  * Startseite im KODI-Stil: links eine schmale Leiste (oben Ein/Aus, Einstellungen, Suche; darunter die Bereiche),
  * rechts der gewählte Bereich mit Überschrift, Statuszeile und Uhr.
  */
-public class HomeActivity extends BaseActivity {
+public class HomeActivity extends BaseActivity implements ScreenSaver.Host {
     static final String SECTION = "section";
     static final int TV = 0, LIVE = 1, MEDIATHEK = 2, HBV = 3, EPG = 4, HISTORY = 5, FAV = 6, VIDEO1 = 7, VIDEO2 = 8,
             RADIO = 9, PODCAST = 10, RSS = 11, PICTURES = 12, OFFTIMER = 13, HELP = 14, DLF = 15, INSTAPAPER = 16, PLAYLIST = 17, GAMES = 18, NOTE = 19, APPS = 20,
-            PDF = 21, CHART = 22, WEATHER = 23, WIKI = 24, DLNA = 25, NEWS = 26, CALENDAR = 27, YOUTUBE = 28, MAIL = 29, WEB = 30, SKY = 31, MATH = 32, EARTH = 33, DICT = 34, CAR = 35, MAPS = 36, KINO = 37, NATURE = 38, TRANSLATE = 39;
-    /** Reihenfolge in der Leiste (die Nummern selbst bleiben gleich, weil der letzte Bereich gemerkt wird). */
-    private static final int[] ORDER = {TV, LIVE, HISTORY, MEDIATHEK, FAV, EPG, HBV, KINO, DLNA, VIDEO1, VIDEO2, PLAYLIST, RADIO, DLF, PODCAST, RSS,
-            INSTAPAPER, NOTE, PDF, PICTURES, GAMES, OFFTIMER, HELP, CHART, WEATHER, NATURE, WIKI, DICT, TRANSLATE, NEWS, CALENDAR, YOUTUBE, MAIL, WEB, SKY, EARTH, MATH, CAR, MAPS, APPS};
-    private static final String[] LABELS = {"TV", "Live-TV", "Mediathek", "HBV", "EPG", "Verlauf", "Favoriten", "Video1", "Video2",
+            PDF = 21, CHART = 22, WEATHER = 23, WIKI = 24, DLNA = 25, NEWS = 26, CALENDAR = 27, YOUTUBE = 28, MAIL = 29, WEB = 30, SKY = 31, MATH = 32, EARTH = 33, DICT = 34, CAR = 35, MAPS = 36, KINO = 37, NATURE = 38, TRANSLATE = 39, HAOS = 40;
+    /** Übliche Reihenfolge in der Leiste, änderbar über {@link MenuBar} (die Nummern selbst bleiben gleich, weil der letzte Bereich gemerkt wird). */
+    static final int[] ORDER = {TV, LIVE, HISTORY, MEDIATHEK, FAV, EPG, HBV, KINO, DLNA, VIDEO1, VIDEO2, PLAYLIST, RADIO, DLF, PODCAST, RSS,
+            INSTAPAPER, NOTE, PDF, PICTURES, GAMES, OFFTIMER, HAOS, HELP, CHART, WEATHER, NATURE, WIKI, DICT, TRANSLATE, NEWS, CALENDAR, YOUTUBE, MAIL, WEB, SKY, EARTH, MATH, CAR, MAPS, APPS};
+    static final String[] LABELS = {"TV", "Live-TV", "Mediathek", "HBV", "EPG", "Verlauf", "Favoriten", "Video1", "Video2",
             "Radio", "Podcast", "RSS-Feed", "Bilder", "Off-Timer", "Hilfe", "DLF", "Instapaper", "Playlist", "Games", "Note", "Apps",
-            "PDF", "Chart", "Wetter", "Wiki", "DLNA", "Tagesschau", "Kalender", "YouTube", "E-Mail", "WEB", "SKY", "MATH", "EARTH", "DICT", "CAR", "MAPS", "KINO", "Natur", "Übersetzen"};
-    private static final int[] ICONS = {R.drawable.ic_tv, R.drawable.ic_live, R.drawable.ic_mediathek, R.drawable.ic_hbv,
+            "PDF", "Chart", "Wetter", "Wiki", "DLNA", "Tagesschau", "Kalender", "YouTube", "E-Mail", "WEB", "SKY", "MATH", "EARTH", "DICT", "CAR", "MAPS", "KINO", "Natur", "Übersetzen", "HAOS"};
+    static final int[] ICONS = {R.drawable.ic_tv, R.drawable.ic_live, R.drawable.ic_mediathek, R.drawable.ic_hbv,
             R.drawable.ic_epg, R.drawable.ic_history, R.drawable.ic_fav, R.drawable.ic_video1, R.drawable.ic_video2,
             R.drawable.ic_radio, R.drawable.ic_podcast, R.drawable.ic_rss, R.drawable.ic_pictures, R.drawable.ic_offtimer, R.drawable.ic_help, R.drawable.ic_dlf, R.drawable.ic_instapaper,
             R.drawable.ic_playlist, R.drawable.ic_games, R.drawable.ic_note, R.drawable.ic_apps,
             R.drawable.ic_pdf, R.drawable.ic_chart, R.drawable.ic_weather, R.drawable.ic_wiki, R.drawable.ic_dlna,
             R.drawable.ic_tagesschau, R.drawable.ic_calendar, R.drawable.ic_youtube, R.drawable.ic_mail, R.drawable.ic_web, R.drawable.ic_sky,
-            R.drawable.ic_math, R.drawable.ic_earth, R.drawable.ic_dict, R.drawable.ic_car, R.drawable.ic_maps, R.drawable.ic_kino, R.drawable.ic_nature, R.drawable.ic_translate};
+            R.drawable.ic_math, R.drawable.ic_earth, R.drawable.ic_dict, R.drawable.ic_car, R.drawable.ic_maps, R.drawable.ic_kino, R.drawable.ic_nature, R.drawable.ic_translate, R.drawable.ic_home};
 
     private final Panel[] panels = new Panel[LABELS.length];
     private final View[] items = new View[LABELS.length];
-    private LinearLayout sidebar, icons;
+    private LinearLayout sidebar, icons, menu;
+    /** Ausgeblendete Menüpunkte und die Einstellung, mit der die Leiste aufgebaut ist. */
+    private java.util.Set<Integer> hidden = java.util.Collections.emptySet();
+    private String menuKey = "";
     private View lens;
     /** Ton im Hintergrund: ■ neben der Uhr und der Titel davor. */
     private View stop;
@@ -113,7 +116,9 @@ public class HomeActivity extends BaseActivity {
 
         int start = getIntent().getIntExtra(SECTION, -1);
         if (start < 0) start = Prefs.sp(this).getInt("homeSection", E2.configured() ? TV : MEDIATHEK);
-        select(Math.max(0, Math.min(LABELS.length - 1, start)));
+        start = Math.max(0, Math.min(LABELS.length - 1, start));
+        if (hidden.contains(start) && !getIntent().hasExtra(SECTION)) for (int i : MenuBar.order(this)) if (!hidden.contains(i)) { start = i; break; }
+        select(start);
         items[cur].requestFocus();
         // Nach dem Anzeigen: Fokus auf den gewählten Menüpunkt (bzw. in den Bereich, wenn von außen geöffnet)
         root.post(() -> {
@@ -137,6 +142,7 @@ public class HomeActivity extends BaseActivity {
 
     @Override protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
+        ScreenSaver.preview(this, i);
         int s = i.getIntExtra(SECTION, -1);
         if (s >= 0 && s < LABELS.length) {
             select(s);
@@ -175,17 +181,26 @@ public class HomeActivity extends BaseActivity {
         icons.addView(lens);
         sidebar.addView(icons, Ui.lp(this, -1, -2, 0, 0, 0, 0, 10));
 
-        LinearLayout list = Ui.col(this);
-        for (int i : ORDER) {
-            items[i] = menuItem(i);
-            list.addView(items[i], Ui.lp(this, -1, -2, 0, 0, 0, 0, 1));
-        }
+        menu = Ui.col(this);
+        for (int i = 0; i < items.length; i++) items[i] = menuItem(i);
+        fillMenu();
         ScrollView sv = new ScrollView(this);
         sv.setFocusable(false);
         sv.setVerticalScrollBarEnabled(false);
-        sv.addView(list);
+        sv.addView(menu);
         sidebar.addView(sv, Ui.lp(this, -1, 0, 1, 0, 0, 0, 0));
         return sidebar;
+    }
+
+    /** Menüpunkte in der eingestellten Reihenfolge; ausgeblendete sind nur zu sehen, solange ihr Bereich offen ist (z. B. über die Lupe). */
+    private void fillMenu() {
+        menuKey = MenuBar.key(this);
+        hidden = MenuBar.hidden(this);
+        menu.removeAllViews();
+        for (int i : MenuBar.order(this)) {
+            items[i].setVisibility(hidden.contains(i) && i != cur ? View.GONE : View.VISIBLE);
+            menu.addView(items[i], Ui.lp(this, -1, -2, 0, 0, 0, 0, 1));
+        }
     }
 
     /** Lupe: in die Mediathek, direkt ins Suchfeld. */
@@ -260,6 +275,8 @@ public class HomeActivity extends BaseActivity {
 
     @Override protected boolean keepsScreenOn() { return inline != null && inline.active(); }
 
+    @Override public boolean saverAllowed() { return inline == null || !inline.running(); }
+
     private Panel panel(int i) {
         if (panels[i] != null) return panels[i];
         Panel p;
@@ -317,6 +334,7 @@ public class HomeActivity extends BaseActivity {
             case CHART: p = new ChartPanel(this); break;
             case WEATHER: p = new WeatherPanel(this); break;
             case TRANSLATE: p = new TranslatePanel(this); break;
+            case HAOS: p = new HaosPanel(this); break;
             case NATURE: p = new NaturePanel(this); break;
             case WIKI: p = new WikiPanel(this); break;
             case NEWS: p = new TagesschauPanel(this); break;
@@ -414,7 +432,13 @@ public class HomeActivity extends BaseActivity {
             panels[cur].hidden();
         }
         boolean hadFocus = inContent();
+        int before = cur;
         cur = i;
+        items[i].setVisibility(View.VISIBLE);
+        if (before >= 0 && hidden.contains(before)) {
+            if (items[before].hasFocus()) items[i].requestFocus();
+            items[before].setVisibility(View.GONE);
+        }
         items[i].setSelected(true);
         Panel p = panel(i);
         content.removeAllViews();
@@ -481,6 +505,14 @@ public class HomeActivity extends BaseActivity {
 
     @Override protected void onResume() {
         super.onResume();
+        if (!menuKey.equals(MenuBar.key(this))) { // in den Einstellungen geändert
+            boolean inMenu = focused() != null && isIn(focused(), menu);
+            fillMenu();
+            if (hidden.contains(cur)) { // der offene Bereich wurde ausgeblendet: zum ersten sichtbaren
+                for (int i : MenuBar.order(this)) if (!hidden.contains(i)) { select(i); break; }
+                items[cur].requestFocus();
+            } else if (inMenu || focused() == null) items[cur].requestFocus();
+        }
         Prefs.applyE2(this);
         Jobs.get(this).listen(jobListener);
         showJobs();
@@ -505,6 +537,7 @@ public class HomeActivity extends BaseActivity {
     // ------------------------------------------------------------------ Tasten
 
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
+        ScreenSaver.touch();
         if (inline != null && inline.full()) return inline.key(e) || super.dispatchKeyEvent(e);
         if (super.dispatchKeyEvent(e)) return true;
         if (e.getAction() != KeyEvent.ACTION_DOWN) return false;

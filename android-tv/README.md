@@ -15,6 +15,24 @@ Netzlaufwerk weiter. Auf dem Fernseher wird nichts zwischengespeichert (nur ein 
   gleichen Namens (96×96) hineinlegen
 - Aufnahmen: oben laufende Aufnahmen, darunter die 150 neuesten .mp4/.ts aus dem Zielordner, OK = Abspielen
 
+## Neu in 4.1.1
+- **Gedrehter Bildschirm** (z. B. 180°): Videos drehen sich jetzt mit. Die Videoebene mancher Boxen (GT-King) tut das nicht,
+  deshalb zeichnet der Player bei gedrehtem Bildschirm über eine TextureView (`PlayerActivity.videoView`); sonst unverändert.
+
+## Neu in 4.1
+- **24 weitere Bildschirmschoner** nach XScreenSaver: Abstractile, BinaryRing, BoxFit, CloudLife, Coral, CubicGrid, Deco, EtruscanVenus, Euler2D, FadePlot, Flame, FluidBalls, Flurry, Galaxy, GLMatrix, Halftone, Halo, HexaDrop, Interaggregate, Moire, Squiral, StarWars, Substrate, Thornbird.
+  Neu in Java geschrieben (`saver/XsPix`, `XsArt`, `XsGl`, `Abstractile`), Urheber/Lizenzen: `assets/xscreensaver-lizenzen.txt`.
+- Einstellung „Danach Google TV überlassen“ entfernt: der Schoner läuft, bis eine Taste kommt.
+
+## Neu in 4.0
+- **Menü links anordnen** (Einstellungen → „Menü links“): Reihenfolge ändern (OK lang, ▲▼, OK) und Menüpunkte per Haken
+  ein- oder ausblenden. Code: `MenuBar.java`, Prefs `menuOrder`/`menuHidden`.
+- **Bildschirmschoner** (Einstellungen → „Schoner“): startet nach x Minuten ohne Taste, auch bei angehaltenem Film.
+  Bunte Vierecke, Matrix, Sternenflug, Röhren, Linien, Labyrinth, Spirograph, Feuerwerk, Plasma, Uhr, Diashow, Schwarz,
+  Zufall. Code: `ScreenSaver.java`, `saver/`. Test: `am start -n de.mediathek.rekorder/.HomeActivity --es saver matrix`.
+- **HAOS** (Menü): Geräte aus Home Assistant über die REST-API schalten, Zugang über `config/HAOS.txt` oder Eingabe, Token
+  verschlüsselt gespeichert. Code: `HaosPanel.java`, `core/Haos.java` (reines Java, am PC testbar).
+
 ## Neu in 3.9.2
 
 - **WEB**: Haken „Fullscreen“ für den installierten Browser: Seite ohne Tabs und Adressfeld (Custom Tab; Firefox, Chrome …).
